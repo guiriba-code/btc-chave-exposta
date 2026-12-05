@@ -772,7 +772,8 @@ function detectarScript(tipo, endereco, txs) {
         return redeem;
       }
     }
-    return { m: 'unk' };
+    // nenhum gasto nas transações lidas: o script foi revelado, mas num gasto mais antigo
+    return { m: 'unk', longe: true };
   } catch (e) {
     return { m: 'unk' };
   }
@@ -786,7 +787,7 @@ function rotuloScript(script) {
   if (!script) return '';
   if (script.m === 'multi') return 'multisig ' + script.k + '-de-' + script.n;
   if (script.m === 'single') return script.aninhado ? 'chave única (SegWit aninhado)' : 'chave única';
-  if (script.m === 'unk') return 'script não identificado';
+  if (script.m === 'unk') return script.longe ? 'revelado num gasto antigo, não lido' : 'script não identificado';
   return '';
 }
 
@@ -1028,7 +1029,9 @@ function criterios(n) {
     lista.push(criterio('f', pF, 'neutro',
       'Não. O script revelado usa uma chave só' + (s.aninhado ? ' (SegWit aninhado)' : '') + ', então o custo de ataque é o de uma chave.'));
   } else if (s.m === 'unk') {
-    lista.push(criterio('f', pF, 'neutro', 'O script já foi revelado, mas não deu para identificar o formato dele.', SEM_DADO));
+    lista.push(criterio('f', pF, 'neutro', s.longe
+      ? 'O script já foi revelado, mas num gasto antigo, fora das transações mais recentes que este site lê. Não deu para saber se é multisig.'
+      : 'O script já foi revelado, mas não deu para identificar o formato dele.', SEM_DADO));
   } else {
     lista.push(criterio('f', pF, 'neutro',
       'Só dá para saber no primeiro gasto. Até lá o script fica escondido atrás do hash. Num multisig k-de-n, um atacante teria de quebrar k chaves: o custo é multiplicado por k, sem tornar imune.'));
@@ -1445,9 +1448,18 @@ function consultarRede(classif) {
         if (!TIPOS[classif.tipo].deScript || fatos.gastos === 0) {
           return { fatos: fatos, script: null, fonte: fonte.nome };
         }
-        // melhor esforço: ler o script revelado na primeira página de transações
-        return buscarJSON(fonte.base + caminho + '/txs', TEMPO_LIMITE_MS)
-          .then(function (txs) { return detectarScript(classif.tipo, classif.endereco, txs); })
+        // melhor esforço: ler o script revelado nas transações mais recentes (até 3 páginas de 25)
+        var paginas = 0;
+        var lerPagina = function (url) {
+          return buscarJSON(url, TEMPO_LIMITE_MS).then(function (txs) {
+            paginas++;
+            var s = detectarScript(classif.tipo, classif.endereco, txs);
+            var ultimo = Array.isArray(txs) && txs.length >= 25 ? txs[txs.length - 1] : null;
+            if (!s.longe || paginas >= 3 || !ultimo || !ultimo.txid) return s;
+            return lerPagina(fonte.base + caminho + '/txs/chain/' + ultimo.txid).catch(function () { return s; });
+          });
+        };
+        return lerPagina(fonte.base + caminho + '/txs')
           .catch(function () { return { m: 'unk' }; })
           .then(function (script) { return { fatos: fatos, script: script, fonte: fonte.nome }; });
       })

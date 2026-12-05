@@ -308,9 +308,18 @@ function consultarRede(classif) {
         if (!TIPOS[classif.tipo].deScript || fatos.gastos === 0) {
           return { fatos: fatos, script: null, fonte: fonte.nome };
         }
-        // melhor esforço: ler o script revelado na primeira página de transações
-        return buscarJSON(fonte.base + caminho + '/txs', TEMPO_LIMITE_MS)
-          .then(function (txs) { return detectarScript(classif.tipo, classif.endereco, txs); })
+        // melhor esforço: ler o script revelado nas transações mais recentes (até 3 páginas de 25)
+        var paginas = 0;
+        var lerPagina = function (url) {
+          return buscarJSON(url, TEMPO_LIMITE_MS).then(function (txs) {
+            paginas++;
+            var s = detectarScript(classif.tipo, classif.endereco, txs);
+            var ultimo = Array.isArray(txs) && txs.length >= 25 ? txs[txs.length - 1] : null;
+            if (!s.longe || paginas >= 3 || !ultimo || !ultimo.txid) return s;
+            return lerPagina(fonte.base + caminho + '/txs/chain/' + ultimo.txid).catch(function () { return s; });
+          });
+        };
+        return lerPagina(fonte.base + caminho + '/txs')
           .catch(function () { return { m: 'unk' }; })
           .then(function (script) { return { fatos: fatos, script: script, fonte: fonte.nome }; });
       })

@@ -205,9 +205,11 @@ test('detectarScript lê o input certo na lista de transações (formato Esplora
   assert.deepEqual(detectarScript('p2wsh', p2wsh, wsh), { m: 'multi', k: 2, n: 3 });
 
   // melhor esforço: nada disso pode quebrar o relatório
-  assert.deepEqual(detectarScript('p2sh', p2sh, []), { m: 'unk' });
+  // lista sem nenhum gasto do endereço: o script foi revelado num gasto mais antigo, fora da página
+  assert.deepEqual(detectarScript('p2sh', p2sh, []), { m: 'unk', longe: true });
+  assert.equal(rotuloScript({ m: 'unk', longe: true }), 'revelado num gasto antigo, não lido');
   assert.deepEqual(detectarScript('p2sh', p2sh, null), { m: 'unk' });
-  assert.deepEqual(detectarScript('p2sh', p2sh, [null, {}, { vin: 'x' }, { vin: [null, {}] }]), { m: 'unk' });
+  assert.deepEqual(detectarScript('p2sh', p2sh, [null, {}, { vin: 'x' }, { vin: [null, {}] }]), { m: 'unk', longe: true });
   assert.deepEqual(detectarScript('p2wsh', p2wsh, [{ vin: [{ prevout: { scriptpubkey_address: p2wsh } }] }]), { m: 'unk' });
   assert.deepEqual(detectarScript('p2wpkh', EXEMPLOS.p2wpkh, wsh), { m: 'none' });
 });
@@ -320,7 +322,7 @@ test('enquadramento: bloco fixo presente e nenhuma frase de certeza, previsão o
       esplora({ recebidos: 2, somaRecebida: 2000, mGastos: 1, mSomaGasta: 1000 }),
     ];
     for (const json of variantes) {
-      for (const script of [null, { m: 'multi', k: 2, n: 3 }, { m: 'multi', k: 1, n: 2 }, { m: 'single', aninhado: true }, { m: 'unk' }]) {
+      for (const script of [null, { m: 'multi', k: 2, n: 3 }, { m: 'multi', k: 1, n: 2 }, { m: 'single', aninhado: true }, { m: 'unk' }, { m: 'unk', longe: true }]) {
         const rel = montarRelatorio(classificarEndereco(EXEMPLOS[tipo]), json ? fatosDeEsplora(tipo, json) : null, script, 'mempool.space');
         const txt = relatorioTexto(rel, ['xpub'], '');
         textos.push(txt);
