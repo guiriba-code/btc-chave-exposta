@@ -208,8 +208,13 @@ console.log('\n[comportamento]');
   // chip de exemplo preenche e envia
   await page.click('.exemplos .chip >> nth=1');
   await page.waitForSelector('#resultado .relatorio');
-  ok((await page.inputValue('#endereco')) === BC1P, 'chip de exemplo preenche o campo');
-  ok(pedidos.some((p) => p === 'https://mempool.space/api/address/' + BC1P), 'chip de exemplo dispara a análise');
+  const EX = 'bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97';
+  ok((await page.inputValue('#endereco')) === EX, 'chip de exemplo preenche o campo');
+  ok(pedidos.some((p) => p.startsWith('https://mempool.space/api/address/' + EX)), 'chip de exemplo dispara a análise');
+  // apagar o campo limpa o resultado
+  await page.fill('#endereco', '');
+  ok((await page.getAttribute('body', 'data-estado')) === 'inicio' && (await page.locator('#resultado').innerHTML()) === '', 'apagar o endereço limpa o resultado');
+  await foto(page, 'inicio-exemplos');
 
   ok(erros.length === 0, 'comportamento: console sem erros ' + erros.join(' | '));
   await ctx.close();

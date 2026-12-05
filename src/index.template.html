@@ -35,11 +35,21 @@ body[data-estado="resultado"] .inicio{margin-top:24px}
 .composer .send{margin-bottom:12px}
 .erro{margin-top:10px;padding:9px 12px;border-radius:var(--radius);color:color-mix(in srgb,var(--down) 75%,var(--text));background:color-mix(in srgb,var(--down) 10%,transparent);font-weight:500;font-size:14px;line-height:21px}
 
-.exemplos{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:22px}
+.exemplos__titulo{margin-top:24px;text-align:center}
+.exemplos{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .exemplos .chip{max-width:100%;text-align:left}
+.chip__btc{font:400 12px/16px var(--mono);color:var(--text-muted)}
+.sobre{margin-top:20px!important}
 .sobre{max-width:440px;margin:14px auto 0;text-align:center;text-wrap:pretty}
 .sobre + .sobre{margin-top:8px}
-body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{display:none}
+body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .exemplos__titulo,body[data-estado="resultado"] .sobre{display:none}
+/* volta ao início: discreto, acima do campo, só depois de um resultado */
+.recomecar{all:unset;box-sizing:border-box;display:none;align-items:center;gap:6px;margin:0 0 8px 2px;padding:4px 8px 4px 6px;border-radius:8px;font-size:13px;line-height:20px;color:var(--text-muted);cursor:pointer;transition:color .15s var(--ease-out),background-color .15s var(--ease-out)}
+.recomecar:hover{color:var(--text);background:var(--bubble)}
+.recomecar:active{transform:scale(.97)}
+.recomecar:focus-visible{outline:2px solid var(--line-focus)}
+.recomecar svg{width:14px;height:14px}
+body[data-estado="resultado"] .recomecar{display:inline-flex}
 
 /* relatório: resposta primeiro, detalhes em seções que abrem */
 .resultado{margin-top:24px}
@@ -130,6 +140,7 @@ body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{dis
   <h1 class="so-leitor">Verificador de exposição de endereço de Bitcoin</h1>
 
   <div class="inicio" role="search">
+    <button type="button" class="recomecar" id="recomecar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Analisar outro endereço</button>
     <div class="composer">
       <div class="composer__col" id="coluna">
         <label class="so-leitor" for="endereco">Endereço de Bitcoin</label>
@@ -142,10 +153,13 @@ body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{dis
     </div>
     <p class="erro" id="erro" role="alert" hidden></p>
 
+    <p class="exemplos__titulo small muted">Ou teste com endereços reais que guardam muito bitcoin</p>
     <div class="exemplos" role="group" aria-label="Exemplos de endereço">
-      <button type="button" class="chip" data-exemplo="bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq9e75rs">Endereço SegWit nunca gasto <span class="tag">Exemplo</span></button>
-      <button type="button" class="chip" data-exemplo="bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr">Endereço Taproot <span class="tag">Exemplo</span></button>
-      <button type="button" class="chip" data-exemplo="1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH">Endereço Legacy reutilizado <span class="tag">Exemplo</span></button>
+      <button type="button" class="chip" data-exemplo="34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo">Carteira fria da Binance <span class="chip__btc">248 mil BTC</span></button>
+      <button type="button" class="chip" data-exemplo="bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97">Multisig da Bitfinex <span class="chip__btc">157 mil BTC</span></button>
+      <button type="button" class="chip" data-exemplo="bc1ptaz6vkprtjh4dmze9ps32crtkzenqm2nuqtlthpycezrzvu5k04sy7xd9t">Endereço Taproot <span class="chip__btc">4,3 mil BTC</span></button>
+      <button type="button" class="chip" data-exemplo="bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt">SegWit que nunca gastou <span class="chip__btc">94 mil BTC</span></button>
+      <button type="button" class="chip" data-exemplo="1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF">Legacy que nunca gastou <span class="chip__btc">80 mil BTC</span></button>
     </div>
     <p class="sobre small muted">Veja se a chave pública de um endereço já apareceu na blockchain, o que importaria se a curva do Bitcoin fosse quebrada.</p>
     <p class="sobre small muted" id="privacidade">A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.</p>
@@ -516,11 +530,9 @@ function telaRelatorio(rel) {
   var lc2 = el('a', null, 'Quanto custaria quebrar uma chave? Veja a calculadora'); lc2.href = rel.linkCusto.href;
   rod.appendChild(lc2);
   var bCopiar = el('button', 'chip', 'Copiar relatório'); bCopiar.type = 'button';
-  var bOutro = el('button', 'chip', 'Analisar outro'); bOutro.type = 'button';
   var est = el('p', 'acoes__estado small muted'); est.setAttribute('role', 'status');
   bCopiar.addEventListener('click', function () { copiarRelatorio(est); });
-  bOutro.addEventListener('click', reiniciar);
-  rod.appendChild(bCopiar); rod.appendChild(bOutro); rod.appendChild(est);
+  rod.appendChild(bCopiar); rod.appendChild(est);
   raiz.appendChild(rod);
   return raiz;
 }
@@ -619,6 +631,7 @@ function analisar() {
 
 // ---------------------------------------------------------------- eventos
 elBotao.addEventListener('click', analisar);
+document.getElementById('recomecar').addEventListener('click', reiniciar);
 elCampo.addEventListener('keydown', function (ev) {
   if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
     ev.preventDefault();
@@ -627,6 +640,10 @@ elCampo.addEventListener('keydown', function (ev) {
 });
 elCampo.addEventListener('input', function () {
   if (!elErro.hidden) limparErro();
+  // apagou o endereço: o resultado anterior some junto
+  if (elCampo.value.trim() === '' && document.body.getAttribute('data-estado') === 'resultado') {
+    zerarEstado(); definirOcupado(false); trocarResultado(null);
+  }
   atualizarRealce();
 });
 var exemplos = document.querySelectorAll('[data-exemplo]');

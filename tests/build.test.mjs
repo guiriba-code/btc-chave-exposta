@@ -51,20 +51,17 @@ test('textos fixos pedidos estão na página', () => {
   assert.ok(html.includes('A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.'));
   assert.ok(html.includes('href="/custo/"'));
   assert.ok(html.includes('aria-live="polite"'));
-  assert.ok(html.includes('Analisar outro'));
+  assert.ok(html.includes('Analisar outro endereço'));
   assert.ok(html.includes('Copiar relatório'));
 });
 
-test('chips de exemplo: endereços públicos de vetor, válidos e do tipo anunciado', async () => {
-  const { classificarEndereco, segwitDecodificar, base58CheckDecodificar, bytesParaHex } = await import('../lib/analise.mjs');
+test('chips de exemplo: endereços reais com saldo, válidos e de tipos diferentes', async () => {
+  const { classificarEndereco } = await import('../lib/analise.mjs');
   const html = ler('public/index.html');
-  const chips = [...html.matchAll(/data-exemplo="([^"]+)">([^<]+)<span class="tag">Exemplo<\/span>/g)].map((m) => [m[1], m[2].trim()]);
-  assert.deepEqual(chips.map((c) => c[1]), ['Endereço SegWit nunca gasto', 'Endereço Taproot', 'Endereço Legacy reutilizado']);
-  assert.deepEqual(chips.map((c) => classificarEndereco(c[0]).tipo), ['p2wpkh', 'p2tr', 'p2pkh']);
-  // SegWit "nunca gasto": hash de 20 bytes zerados, para o qual ninguém conhece chave
-  assert.equal(bytesParaHex(segwitDecodificar(chips[0][0]).programa), '00'.repeat(20));
-  // Legacy: mesma chave do vetor do BIP-173 (chave privada 1, pública para todo mundo)
-  assert.equal(bytesParaHex(base58CheckDecodificar(chips[2][0]).dados), '751e76e8199196d454941c45d1b3a323f1433bd6');
+  const chips = [...html.matchAll(/data-exemplo="([^"]+)">([^<]+)<span class="chip__btc">/g)].map((m) => m[1]);
+  assert.equal(chips.length, 5);
+  assert.deepEqual(chips.map((c) => classificarEndereco(c).tipo), ['p2sh', 'p2wsh', 'p2tr', 'p2wpkh', 'p2pkh']);
+  assert.ok(html.includes('id="recomecar"'));
 });
 
 test('topo e campo seguem o tema compartilhado', () => {
