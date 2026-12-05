@@ -16,7 +16,8 @@ if (!chromium) { console.error('Playwright não encontrado'); process.exit(2); }
 
 const ORIGEM = 'https://verificador.test';
 const html = readFileSync(join(raiz, 'public/index.html'));
-const fonte = readFileSync(join(raiz, 'public/assets/inter.woff2'));
+const fonte = readFileSync(join(raiz, 'public/assets/geist.woff2'));
+const fonteMono = readFileSync(join(raiz, 'public/assets/geist-mono.woff2'));
 mkdirSync(join(raiz, 'shots'), { recursive: true });
 
 const stats = (o = {}) => ({
@@ -51,7 +52,8 @@ async function abrir({ largura, esquema = 'light', rede, resumo = null, viaArqui
     pedidos.push(url.href);
     if (url.origin === ORIGEM) {
       if (url.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
-      if (url.pathname === '/assets/inter.woff2') return route.fulfill({ status: 200, contentType: 'font/woff2', body: fonte });
+      if (url.pathname === '/assets/geist.woff2') return route.fulfill({ status: 200, contentType: 'font/woff2', body: fonte });
+      if (url.pathname === '/assets/geist-mono.woff2') return route.fulfill({ status: 200, contentType: 'font/woff2', body: fonteMono });
       if (url.pathname === '/api/resumo') {
         if (!resumo) return route.fulfill({ status: 204, body: '' });
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ resumo }) });
@@ -113,7 +115,7 @@ for (const largura of [390, 1280]) {
       const { ctx, page, erros, pedidos } = await abrir({ largura, esquema, rede: c.rede, resumo: c.resumo });
       await analisar(page, c.endereco);
       if (c.resumo) await page.waitForSelector('#resumo-ia:not([hidden])', { timeout: 5000 });
-      ok((await texto(page, '.veredito__rotulo')) === c.nivel, c.nome + ': veredito "' + c.nivel + '"');
+      ok((await page.getAttribute('.resposta', 'data-rotulo')) === c.nivel, c.nome + ': veredito "' + c.nivel + '"');
       await semEstouro(page, c.nome);
       await foto(page, c.nome + '-' + largura + '-' + esquema);
       // falha de rede simulada gera "Failed to load resource" do próprio navegador; o que não pode haver é erro de script
@@ -162,12 +164,15 @@ console.log('\n[comportamento]');
   await analisar(page, '  bitcoin:' + BC1Q.toUpperCase() + '?amount=1 ');
   await page.waitForSelector('#resumo-ia:not([hidden])');
   const corpo = await texto(page, '#resultado');
-  for (const trecho of ['Exposta com saldo', 'Resumo em linguagem simples', 'O QUE ISSO SIGNIFICA', 'Ninguém mostrou isso publicamente', 'FATOS DO ENDEREÇO', 'SegWit nativo (P2WPKH)', '1,5 BTC',
-    'CRITÉRIOS AVALIADOS', 'O QUE O SITE NÃO CONSEGUE VER', 'O QUE FAZER', 'Prioridade para este endereço', 'Higiene geral', 'Quanto custaria atacar uma chave? Veja a calculadora', 'mempool.space']) {
-    ok(corpo.toUpperCase().includes(trecho.toUpperCase()), 'relatório contém "' + trecho + '"');
+  for (const b of await page.locator('.secao__botao').all()) await b.click();
+  await page.waitForTimeout(400);
+  const corpo2 = await page.locator('#resultado').innerText();
+  for (const trecho of ['Não', 'Por que esse resultado', 'O que fazer', 'Dados do endereço', 'Outras formas de expor a chave', 'Ninguém mostrou isso publicamente', 'SegWit nativo (P2WPKH)', '1,5 BTC', 'mempool.space', 'Resumo escrito por IA']) {
+    ok(corpo2.includes(trecho), 'relatório contém "' + trecho + '"');
   }
-  ok((await page.locator('#resultado .rows').nth(1).locator('> li').count()) === 6, 'seis critérios');
-  ok((await page.locator('a.ligacao').getAttribute('href')) === '/custo/', 'link da calculadora aponta para /custo/');
+  ok((await page.locator('#resultado .lista').first().locator('> li').count()) === 6, 'seis critérios');
+  ok((await page.locator('.rodape a').getAttribute('href')) === '/custo/', 'link da calculadora aponta para /custo/');
+  await foto(page, 'secoes-abertas');
   const resumoUrl = pedidos.find((p) => p.includes('/api/resumo'));
   ok(resumoUrl === ORIGEM + '/api/resumo?v=1&t=p2wpkh&e=1&s=2&r=1&p=0&m=none', 'chamada do resumo leva só tipo, flags e faixa: ' + resumoUrl);
   ok(pedidos.filter((p) => p.includes('mempool.space')).every((p) => p === 'https://mempool.space/api/address/' + BC1Q), 'consulta vai direto a mempool.space/api/address/{endereço}');
@@ -195,7 +200,7 @@ console.log('\n[comportamento]');
   ok((await page.evaluate(() => document.documentElement.dataset.colorScheme)) === undefined, 'tema do sistema remove o atributo');
 
   // analisar outro
-  await page.click('text=Analisar outro endereço');
+  await page.click('text=Analisar outro');
   ok((await page.inputValue('#endereco')) === '' && (await page.locator('#resultado').innerHTML()) === '', '"Analisar outro endereço" limpa campo e relatório');
   ok((await page.evaluate(() => document.activeElement.id)) === 'endereco', 'foco volta para o campo');
   ok((await page.getAttribute('body', 'data-estado')) === 'inicio', 'campo volta para o centro');
@@ -250,7 +255,7 @@ console.log('\n[comportamento]');
   const G = '0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
   const { ctx, page, pedidos } = await abrir({ largura: 390, rede: (u) => (u.hostname === 'mempool.space' ? { body: stats({ rec: 1, recSoma: 5000000000 }) } : null) });
   await analisar(page, G);
-  ok((await texto(page, '.veredito__rotulo')) === 'Exposta com saldo', 'P2PK com saldo: "Exposta com saldo"');
+  ok((await page.getAttribute('.resposta', 'data-rotulo')) === 'Exposta com saldo', 'P2PK com saldo: "Exposta com saldo"');
   ok(pedidos.some((p) => /^https:\/\/mempool\.space\/api\/scripthash\/[0-9a-f]{64}$/.test(p)), 'P2PK: consulta por scripthash');
   await semEstouro(page, 'P2PK 390px');
   await ctx.close();
@@ -260,10 +265,10 @@ console.log('\n[comportamento]');
 {
   const { ctx, page, erros, pedidos } = await abrir({ largura: 390, rede: () => null, viaArquivo: true });
   await analisar(page, BC1P);
-  ok((await texto(page, '.veredito__rotulo')) === 'Exposta por desenho', 'file:// sem rede: Taproot em modo offline');
-  ok((await texto(page, '#resultado')).includes('Modo offline'), 'file:// sem rede: nota de modo offline');
+  ok((await page.getAttribute('.resposta', 'data-rotulo')) === 'Exposta por desenho', 'file:// sem rede: Taproot em modo offline');
+  ok((await texto(page, '#resultado')).includes('A consulta à blockchain não funcionou'), 'file:// sem rede: nota de modo offline');
   ok(!pedidos.some((p) => p.includes('/api/resumo')), 'file://: não tenta chamar /api/resumo');
-  const errosDeScript = erros.filter((e) => !/inter\.woff2|ERR_FAILED|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
+  const errosDeScript = erros.filter((e) => !/geist(-mono)?\.woff2|ERR_FAILED|ERR_FILE_NOT_FOUND|Failed to load resource/.test(e));
   ok(errosDeScript.length === 0, 'file://: sem erros de script ' + errosDeScript.join(' | '));
   await foto(page, 'arquivo-offline-390-light');
   await ctx.close();

@@ -358,3 +358,26 @@ test('motor aceita entrada vinda só de parâmetros (sem números exatos)', () =
   assert.ok(!/undefined|NaN/.test(tudo));
   assert.equal(nivelDoVeredito({ tipo: 'p2tr', offline: false, porDesenho: true, exposta: true, saldoPositivo: false }), 'desenho_sem_saldo');
 });
+
+test('respostaSimples: cada nível tem resposta curta, porquê e ação', async () => {
+  const { respostaSimples, montarRelatorio, classificarEndereco } = await import('../lib/analise.mjs');
+  const c = classificarEndereco('bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+  const fat = (gastos, saldo) => ({ saldo, recebimentos: 2, gastos, gastoPendente: false });
+  const casos = [
+    [fat(0, 1e8), 'Sim', 'ok'],
+    [fat(1, 15e7), 'Não', 'risco'],
+    [fat(1, 0), 'Vazio, mas exposto', 'atencao'],
+    [null, 'Depende', 'neutro'],
+  ];
+  for (const [f, resp, st] of casos) {
+    const r = respostaSimples(montarRelatorio(c, f, null, f ? 'mempool.space' : null));
+    assert.equal(r.resposta, resp); assert.equal(r.status, st);
+    assert.ok(r.porque.length > 20 && r.porque.length < 200, r.porque);
+    assert.ok(r.acao.length > 10);
+  }
+  const risco = respostaSimples(montarRelatorio(c, fat(1, 15e7), null, 'x'));
+  assert.match(risco.porque, /1,5 BTC/);
+  const tr = classificarEndereco('bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr');
+  assert.equal(respostaSimples(montarRelatorio(tr, fat(0, 0), null, 'x')).resposta, 'Vazio, mas exposto');
+  assert.match(respostaSimples(montarRelatorio(tr, fat(0, 5e7), null, 'x')).porque, /primeiro depósito/);
+});

@@ -41,15 +41,13 @@ body[data-estado="resultado"] .inicio{margin-top:24px}
 .sobre + .sobre{margin-top:8px}
 body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{display:none}
 
-/* relatório */
-.resultado{margin-top:20px}
+/* relatório: resposta primeiro, detalhes em seções que abrem */
+.resultado{margin-top:24px}
 .resultado:empty{margin-top:0}
-.relatorio{display:grid;gap:12px}
+.relatorio{display:grid;gap:16px}
 .relatorio > *{min-width:0}
-.card .eyebrow{margin:0 0 8px}
-.texto{font-size:15px;line-height:23px;text-wrap:pretty}
-.texto + .texto{margin-top:10px}
-.carregando{display:flex;align-items:center;gap:10px;color:var(--text-muted)}
+.texto{font-size:15px;line-height:24px;text-wrap:pretty}
+.carregando{display:flex;align-items:center;gap:12px;color:var(--text-muted)}
 .giro{flex:none;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--text);border-radius:50%;animation:giro .9s linear infinite}
 @keyframes giro{to{transform:rotate(360deg)}}
 
@@ -57,44 +55,64 @@ body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{dis
 [data-status="atencao"]{--estado:var(--warn)}
 [data-status="risco"]{--estado:var(--down)}
 [data-status="neutro"]{--estado:var(--text-muted)}
-/* contraste AA: no tema claro as cores de estado ficam abaixo de 4,5:1 sobre o próprio fundo tingido; aqui o texto é puxado para --text */
 .tag{white-space:nowrap;color:color-mix(in srgb,var(--text-muted) 75%,var(--text))}
 .tag.up{color:color-mix(in srgb,var(--up) 75%,var(--text))}
 .tag.warn{color:color-mix(in srgb,var(--warn) 75%,var(--text))}
 .tag.down{color:color-mix(in srgb,var(--down) 75%,var(--text))}
 
-.veredito{border-color:color-mix(in srgb,var(--estado) 40%,var(--line))}
-.veredito__endereco{font:400 12px/18px var(--mono);color:var(--text-muted)}
-.veredito__topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
-.veredito__rotulo{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
-.veredito__frase{margin-top:8px;text-wrap:pretty}
-.veredito__ressalva{margin-top:8px;color:var(--text-muted);text-wrap:pretty}
-.nota{margin-top:12px;padding:9px 12px;border-radius:var(--radius-s);background:var(--bubble);font-size:14px;line-height:21px}
+/* a resposta: o único momento de cor da página */
+.resposta{padding:24px;border-radius:16px;background:var(--surface);border:1px solid var(--line);animation:surge .32s var(--ease-out) both}
+@keyframes surge{from{opacity:0;transform:translateY(6px) scale(.985)}}
+.resposta__endereco{font:400 13px/20px var(--mono);color:var(--text-muted);letter-spacing:.02em;word-spacing:.15em}
+.resposta__pergunta{margin-top:16px;font-size:15px;line-height:24px;color:var(--text-muted)}
+.resposta__sim{display:flex;align-items:center;gap:12px;margin-top:4px;font-size:40px;line-height:44px;font-weight:500;letter-spacing:-.02em;color:color-mix(in srgb,var(--estado) 80%,var(--text))}
+.resposta__sim svg{flex:none;width:32px;height:32px}
+.resposta__porque{margin-top:12px;font-size:16px;line-height:25px;max-width:52ch;text-wrap:pretty}
+.resposta__acao{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--bubble);font-size:15px;line-height:23px;text-wrap:pretty}
+.resposta__acao b{display:block;font-weight:500;font-size:13px;line-height:20px;color:var(--text-muted)}
+.resposta__ressalva{margin-top:12px;font-size:13px;line-height:20px;color:var(--text-muted);text-wrap:pretty}
+.resposta__nota{margin-top:12px;font-size:13px;line-height:20px;color:var(--text-muted)}
+.resposta__nota a{color:var(--text)}
 
-.rows .par{display:flex;justify-content:space-between;gap:16px}
-.rows .par > :last-child{text-align:right;font-weight:500}
-.criterio__topo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.criterio__pergunta{font-weight:500}
-.criterio__porque{margin-top:2px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
-.criterio__topo .tag{margin-top:3px}
+/* seções que abrem: grid 0fr→1fr anima a altura sem medir */
+.secoes{border-top:1px solid var(--line)}
+.secao{border-bottom:1px solid var(--line)}
+.secao__botao{all:unset;box-sizing:border-box;display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;cursor:pointer;font-weight:500;font-size:15px;line-height:24px}
+.secao__botao:focus-visible{outline:2px solid var(--line-focus);outline-offset:-2px;border-radius:8px}
+.secao__botao .muted{font-weight:400;font-size:13px}
+.secao__lado{display:flex;align-items:center;gap:10px}
+.secao__seta{width:16px;height:16px;color:var(--text-muted);transition:transform .2s var(--ease-out)}
+.secao[data-aberta="true"] .secao__seta{transform:rotate(180deg)}
+.secao__corpo{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s var(--ease-out)}
+.secao[data-aberta="true"] .secao__corpo{grid-template-rows:1fr}
+.secao__dentro{overflow:hidden;min-height:0}
+.secao__miolo{padding:0 4px 18px;opacity:0;transform:translateY(-4px);transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+.secao[data-aberta="true"] .secao__miolo{opacity:1;transform:none}
 
-.marcar{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.item{display:grid;grid-template-columns:20px 1fr;gap:10px;font-size:15px;line-height:23px}
+.item svg{width:16px;height:16px;margin-top:4px;color:var(--estado)}
+.item__sub{color:var(--text-muted);font-size:14px;line-height:21px;margin-top:2px;text-wrap:pretty}
+.pares{list-style:none;margin:0;padding:0}
+.pares li{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:23px}
+.pares li:first-child{border-top:0;padding-top:0}
+.pares li > :last-child{text-align:right;font-variant-numeric:tabular-nums}
+.passos{margin:0;padding:0 0 0 20px;display:grid;gap:12px;font-size:15px;line-height:23px}
+.passos li::marker{color:var(--text-muted);font-variant-numeric:tabular-nums}
+.marcar{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;line-height:23px}
 .marcar input{flex:none;width:16px;height:16px;margin:4px 0 0;accent-color:var(--text)}
-.marcar__detalhe{margin:2px 0 0 26px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
-.marcar__nota{margin-top:10px;padding:9px 12px;border-radius:var(--radius-s);background:var(--topic-fill);box-shadow:inset 0 -1.5px 0 var(--topic-line);font-size:14px;line-height:21px;font-weight:500}
+.marcar__nota{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--topic-fill);font-size:14px;line-height:21px}
+.ia{font-size:15px;line-height:24px;text-wrap:pretty}
+.ia + p{margin-top:8px}
 
-.grupo{font-size:13px;line-height:19.5px;font-weight:600;margin-top:14px}
-.grupo:first-of-type{margin-top:4px}
-.passo{display:grid;grid-template-columns:22px 1fr}
-.passo__n{color:var(--text-muted)}
-.passo__titulo{font-weight:500}
-.passo__texto{margin-top:2px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
-
-.ligacao{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;font-weight:500}
-.ligacao:hover{border-color:var(--line-focus)}
-.ligacao svg{flex:none;width:16px;height:16px;color:var(--text-muted)}
-.acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
-.acoes__estado{flex-basis:100%;min-height:19.5px}
+.rodape{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rodape a{flex-basis:100%;margin-bottom:4px;font-size:14px;color:var(--text-muted);text-underline-offset:3px}
+.rodape a:hover{color:var(--text)}
+.chip{transition:color .15s var(--ease-out),border-color .15s var(--ease-out),transform .12s var(--ease-out)}
+.chip:active,.send:active{transform:scale(.97)}
+.acoes__estado{flex-basis:100%;min-height:20px}
+@media (max-width:520px){.secao__lado .muted{display:none}.resposta{padding:20px}.resposta__sim{font-size:36px;line-height:40px}}
+@media (prefers-reduced-motion:reduce){.resposta{animation:none}.secao__corpo,.secao__miolo,.secao__seta{transition:none}}
 </style>
 </head>
 <body data-estado="inicio">
@@ -129,8 +147,8 @@ body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{dis
       <button type="button" class="chip" data-exemplo="bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr">Endereço Taproot <span class="tag">Exemplo</span></button>
       <button type="button" class="chip" data-exemplo="1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH">Endereço Legacy reutilizado <span class="tag">Exemplo</span></button>
     </div>
-    <p class="sobre small muted">Mostra quanto um endereço ficaria exposto se as curvas elípticas de 256 bits fossem quebradas.</p>
-    <p class="sobre small muted" id="privacidade">Não guardamos nada. O endereço é consultado direto do seu navegador numa API pública (mempool.space) e nunca passa pelo nosso servidor.</p>
+    <p class="sobre small muted">Veja se a chave pública de um endereço já apareceu na blockchain, o que importaria se a curva do Bitcoin fosse quebrada.</p>
+    <p class="sobre small muted" id="privacidade">A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.</p>
   </div>
 
   <section class="resultado" id="resultado" aria-live="polite" aria-label="Resultado da análise"></section>
@@ -339,9 +357,8 @@ function pedirResumo(rel, pedido) {
       var alvo = document.getElementById('resumo-ia');
       if (!texto || !alvo) return;
       estado.resumo = texto;
-      alvo.appendChild(el('h2', 'eyebrow', 'Resumo em linguagem simples'));
-      alvo.appendChild(el('p', 'texto', texto));
-      alvo.appendChild(el('p', 'small muted', 'Texto gerado por IA a partir do veredito e dos critérios. O endereço não é enviado para gerar este resumo.'));
+      alvo.appendChild(el('p', 'ia', texto));
+      alvo.appendChild(el('p', 'small muted', 'Resumo escrito por IA a partir do resultado. O endereço não é enviado.'));
       alvo.hidden = false;
     })
     .catch(function () { /* sem resumo: a página não mostra nada */ });
@@ -351,7 +368,7 @@ function pedirResumo(rel, pedido) {
 function telaCarregando() {
   var c = el('div', 'card carregando');
   c.appendChild(el('span', 'giro'));
-  c.appendChild(el('span', null, 'Consultando a rede a partir do seu navegador…'));
+  c.appendChild(el('span', null, 'Consultando a blockchain…'));
   return c;
 }
 
@@ -362,155 +379,149 @@ function telaAviso(classif) {
   return a;
 }
 
+var ICONES = {
+  ok: 'M20 6L9 17l-5-5',
+  risco: 'M12 8v5M12 16.5v.01M10.3 3.9L2.4 18a2 2 0 001.7 3h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z',
+  atencao: 'M12 8v5M12 16.5v.01M12 3a9 9 0 100 18 9 9 0 000-18z',
+  neutro: 'M9.1 9a3 3 0 015.8 1c0 2-3 3-3 3M12 17h.01M12 3a9 9 0 100 18 9 9 0 000-18z',
+  seta: 'M6 9l6 6 6-6',
+};
+function icone(nome, traco) {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', traco || '1.75'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', ICONES[nome]); svg.appendChild(p);
+  return svg;
+}
+// endereço em blocos de 4, como num comprovante: fica fácil conferir com o da carteira
+function emBlocos(e) { return e.length > 20 ? e.replace(/(.{4})/g, '$1 ').trim() : e; }
+
+var contaSecao = 0;
+function secao(titulo, lado, corpo, aberta) {
+  var id = 'secao-' + (++contaSecao);
+  var s = el('section', 'secao');
+  s.setAttribute('data-aberta', aberta ? 'true' : 'false');
+  var b = el('button', 'secao__botao');
+  b.type = 'button'; b.setAttribute('aria-expanded', aberta ? 'true' : 'false'); b.setAttribute('aria-controls', id);
+  b.appendChild(el('span', null, titulo));
+  var ld = el('span', 'secao__lado');
+  if (lado) ld.appendChild(el('span', 'muted', lado));
+  var seta = icone('seta', '2'); seta.setAttribute('class', 'secao__seta'); ld.appendChild(seta);
+  b.appendChild(ld);
+  var c = el('div', 'secao__corpo'); c.id = id;
+  var dentro = el('div', 'secao__dentro'); var miolo = el('div', 'secao__miolo');
+  miolo.appendChild(corpo); dentro.appendChild(miolo); c.appendChild(dentro);
+  if (!aberta) c.setAttribute('inert', '');
+  b.addEventListener('click', function () {
+    var abrir = s.getAttribute('data-aberta') !== 'true';
+    s.setAttribute('data-aberta', abrir ? 'true' : 'false');
+    b.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+    if (abrir) c.removeAttribute('inert'); else c.setAttribute('inert', '');
+  });
+  s.appendChild(b); s.appendChild(c);
+  return s;
+}
+
 function telaRelatorio(rel) {
+  var r = respostaSimples(rel);
   var raiz = el('article', 'relatorio');
 
-  // 1. veredito
-  var v = el('section', 'card veredito');
-  v.setAttribute('data-status', rel.veredito.status);
-  v.appendChild(el('p', 'veredito__endereco quebra', rel.endereco));
-  var topo = el('div', 'veredito__topo');
-  topo.appendChild(tag(rel.veredito.status, rel.veredito.rotuloStatus));
-  topo.appendChild(el('span', 'small muted', rel.tipoNome));
-  v.appendChild(topo);
-  var titulo = el('h2', 'veredito__rotulo', rel.veredito.rotulo);
-  titulo.style.marginTop = '6px';
-  v.appendChild(titulo);
-  v.appendChild(el('p', 'veredito__frase', rel.veredito.frase));
-  if (rel.veredito.ressalva) v.appendChild(el('p', 'veredito__ressalva', rel.veredito.ressalva));
-  rel.notas.forEach(function (n) { v.appendChild(el('p', 'nota', n)); });
-  raiz.appendChild(v);
+  // 1. a resposta
+  var c = el('section', 'resposta');
+  c.setAttribute('data-status', r.status);
+  c.setAttribute('data-rotulo', rel.veredito.rotulo);
+  c.appendChild(el('p', 'resposta__endereco', emBlocos(rel.endereco)));
+  c.appendChild(el('p', 'resposta__pergunta', r.pergunta));
+  var sim = el('p', 'resposta__sim');
+  sim.appendChild(icone(r.status, '2'));
+  sim.appendChild(el('span', null, r.resposta));
+  c.appendChild(sim);
+  c.appendChild(el('p', 'resposta__porque', r.porque));
+  var acao = el('p', 'resposta__acao');
+  acao.appendChild(el('b', null, 'O que fazer'));
+  acao.appendChild(el('span', null, r.acao));
+  c.appendChild(acao);
+  if (rel.offline) {
+    var n = el('p', 'resposta__nota');
+    n.appendChild(document.createTextNode('A consulta à blockchain não funcionou nesta página. '));
+    if (location.hostname !== 'btc-chave-exposta.vercel.app') {
+      var lk = el('a', null, 'Abra no site para ver saldo e gastos');
+      lk.href = 'https://btc-chave-exposta.vercel.app/'; lk.rel = 'noopener';
+      n.appendChild(lk);
+    } else n.appendChild(document.createTextNode('Tente de novo em alguns minutos.'));
+    c.appendChild(n);
+  }
+  c.appendChild(el('p', 'resposta__ressalva', r.ressalva));
+  raiz.appendChild(c);
 
-  // 7. resumo opcional (preenchido só se /api/resumo responder 200)
-  var resumo = cartao();
-  resumo.id = 'resumo-ia';
-  resumo.hidden = true;
-  raiz.appendChild(resumo);
+  var secoes = el('div', 'secoes');
 
-  // bloco fixo
-  var sig = cartao('O que isso significa');
-  rel.significado.forEach(function (p) { sig.appendChild(el('p', 'texto', p)); });
-  raiz.appendChild(sig);
-
-  // 2. fatos
-  var sf = cartao('Fatos do endereço');
-  var lf = el('ul', 'rows');
-  rel.fatos.forEach(function (f) {
-    var li = el('li', 'par');
-    li.appendChild(el('span', 'muted', f.rotulo));
-    li.appendChild(el('span', null, f.valor));
-    lf.appendChild(li);
+  // 2. por quê
+  var porque = el('div');
+  var ia = el('div'); ia.id = 'resumo-ia'; ia.hidden = true; ia.style.marginBottom = '16px';
+  porque.appendChild(ia);
+  var lc = el('ul', 'lista');
+  rel.criterios.forEach(function (k) {
+    var li = el('li', 'item'); li.setAttribute('data-status', k.status);
+    li.appendChild(icone(k.status === 'ok' ? 'ok' : k.status === 'risco' ? 'risco' : k.status === 'atencao' ? 'atencao' : 'neutro'));
+    var d = el('div');
+    d.appendChild(el('p', null, k.pergunta));
+    d.appendChild(el('p', 'item__sub', k.porque));
+    li.appendChild(d); lc.appendChild(li);
   });
-  sf.appendChild(lf);
-  raiz.appendChild(sf);
+  porque.appendChild(lc);
+  secoes.appendChild(secao('Por que esse resultado', rel.criterios.length + ' critérios', porque));
 
-  // 3. critérios
-  var sc = cartao('Critérios avaliados');
-  var lc = el('ul', 'rows');
-  rel.criterios.forEach(function (c) {
-    var li = el('li');
-    var linha = el('div', 'criterio__topo');
-    linha.appendChild(el('p', 'criterio__pergunta', c.pergunta));
-    linha.appendChild(tag(c.status, c.rotuloStatus));
-    li.appendChild(linha);
-    li.appendChild(el('p', 'criterio__porque', c.porque));
-    lc.appendChild(li);
+  // 3. o que fazer
+  var ol = el('ol', 'passos');
+  rel.recomendacoes.forEach(function (x) {
+    var li = el('li'); li.appendChild(el('p', null, x.titulo)); li.appendChild(el('p', 'item__sub', x.texto)); ol.appendChild(li);
   });
-  sc.appendChild(lc);
-  raiz.appendChild(sc);
+  secoes.appendChild(secao('O que fazer', rel.recomendacoes.length + ' passos', ol));
 
-  // 4. autoexame
-  var sa = cartao('O que o site não consegue ver');
-  sa.appendChild(el('p', 'small muted', 'A blockchain não mostra tudo. Marque o que vale para você. As marcas ficam só nesta página e somem quando você fecha.'));
-  var la = el('ul', 'rows');
-  la.style.marginTop = '6px';
-  var nota = el('p', 'marcar__nota', rel.autoexameNota);
-  nota.hidden = true;
-  nota.setAttribute('role', 'status');
+  // 4. dados
+  var pf = el('ul', 'pares');
+  rel.fatos.forEach(function (f) { var li = el('li'); li.appendChild(el('span', 'muted', f.rotulo)); li.appendChild(el('span', null, f.valor)); pf.appendChild(li); });
+  secoes.appendChild(secao('Dados do endereço', rel.offline ? 'sem consulta' : (rel.fatos.find(function (f) { return f.rotulo === 'Fonte dos dados'; }) || {}).valor, pf));
+
+  // 5. o que o site não vê
+  var auto = el('div');
+  auto.appendChild(el('p', 'item__sub', 'A blockchain não mostra tudo. Marque o que vale para você; nada sai desta página.'));
+  var la = el('ul', 'lista'); la.style.marginTop = '12px';
+  var nota = el('p', 'marcar__nota', rel.autoexameNota); nota.hidden = true; nota.setAttribute('role', 'status');
   rel.autoexame.forEach(function (a) {
     var li = el('li');
-    var rotulo = el('label', 'marcar');
-    var caixa = document.createElement('input');
-    caixa.type = 'checkbox';
-    caixa.id = 'auto-' + a.id;
-    caixa.setAttribute('aria-describedby', 'auto-det-' + a.id);
-    caixa.addEventListener('change', function () {
-      if (caixa.checked) estado.marcados[a.id] = true; else delete estado.marcados[a.id];
+    var rot = el('label', 'marcar');
+    var cx = document.createElement('input'); cx.type = 'checkbox'; cx.id = 'auto-' + a.id;
+    cx.addEventListener('change', function () {
+      if (cx.checked) estado.marcados[a.id] = true; else delete estado.marcados[a.id];
       nota.hidden = Object.keys(estado.marcados).length === 0;
     });
-    rotulo.appendChild(caixa);
-    rotulo.appendChild(el('span', null, a.texto));
-    li.appendChild(rotulo);
-    var det = el('p', 'marcar__detalhe', a.detalhe);
-    det.id = 'auto-det-' + a.id;
-    li.appendChild(det);
-    la.appendChild(li);
+    rot.appendChild(cx);
+    var t = el('span'); t.appendChild(el('span', null, a.texto)); t.appendChild(el('p', 'item__sub', a.detalhe));
+    rot.appendChild(t); li.appendChild(rot); la.appendChild(li);
   });
-  sa.appendChild(la);
-  sa.appendChild(nota);
-  raiz.appendChild(sa);
+  auto.appendChild(la); auto.appendChild(nota);
+  secoes.appendChild(secao('Outras formas de expor a chave', 'xpub, assinaturas, forks', auto));
 
-  // 5. o que fazer
-  var sr = cartao('O que fazer');
-  var prio = rel.recomendacoes.filter(function (r) { return r.prioridade; });
-  var geral = rel.recomendacoes.filter(function (r) { return !r.prioridade; });
-  var numero = 1;
-  function grupo(nome, itens) {
-    if (!itens.length) return;
-    sr.appendChild(el('h3', 'grupo', nome));
-    var ol = el('ol', 'rows');
-    ol.setAttribute('start', String(numero));
-    itens.forEach(function (r) {
-      var li = el('li', 'passo');
-      var num = el('span', 'passo__n num', numero + '.');
-      num.setAttribute('aria-hidden', 'true');
-      li.appendChild(num);
-      var corpo = el('div');
-      corpo.appendChild(el('p', 'passo__titulo', r.titulo));
-      corpo.appendChild(el('p', 'passo__texto', r.texto));
-      li.appendChild(corpo);
-      ol.appendChild(li);
-      numero++;
-    });
-    sr.appendChild(ol);
-  }
-  grupo('Prioridade para este endereço', prio);
-  grupo('Higiene geral', geral);
-  raiz.appendChild(sr);
+  // 6. o que "exposta" quer dizer
+  var sig = el('div');
+  rel.significado.forEach(function (p, i) { var x = el('p', 'texto', p); if (i) x.style.marginTop = '10px'; sig.appendChild(x); });
+  secoes.appendChild(secao('O que "exposta" quer dizer', null, sig));
+  raiz.appendChild(secoes);
 
-  // 6. link para a calculadora
-  var a = el('a', 'card ligacao');
-  a.href = rel.linkCusto.href;
-  a.appendChild(el('span', null, rel.linkCusto.texto));
-  var seta = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  seta.setAttribute('viewBox', '0 0 24 24');
-  seta.setAttribute('fill', 'none');
-  seta.setAttribute('stroke', 'currentColor');
-  seta.setAttribute('stroke-width', '2');
-  seta.setAttribute('stroke-linecap', 'round');
-  seta.setAttribute('stroke-linejoin', 'round');
-  seta.setAttribute('aria-hidden', 'true');
-  var traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  traco.setAttribute('d', 'M5 12h14M12.5 5.5L19 12l-6.5 6.5');
-  seta.appendChild(traco);
-  a.appendChild(seta);
-  raiz.appendChild(a);
-
-  // ações
-  var acoes = el('div', 'acoes');
-  var bCopiar = el('button', 'chip', 'Copiar relatório');
-  bCopiar.type = 'button';
-  var bOutro = el('button', 'chip', 'Analisar outro endereço');
-  bOutro.type = 'button';
-  var estadoCopia = el('p', 'acoes__estado small muted');
-  estadoCopia.setAttribute('role', 'status');
-  bCopiar.addEventListener('click', function () { copiarRelatorio(estadoCopia); });
+  // rodapé
+  var rod = el('div', 'rodape');
+  var lc2 = el('a', null, 'Quanto custaria quebrar uma chave? Veja a calculadora'); lc2.href = rel.linkCusto.href;
+  rod.appendChild(lc2);
+  var bCopiar = el('button', 'chip', 'Copiar relatório'); bCopiar.type = 'button';
+  var bOutro = el('button', 'chip', 'Analisar outro'); bOutro.type = 'button';
+  var est = el('p', 'acoes__estado small muted'); est.setAttribute('role', 'status');
+  bCopiar.addEventListener('click', function () { copiarRelatorio(est); });
   bOutro.addEventListener('click', reiniciar);
-  acoes.appendChild(bCopiar);
-  acoes.appendChild(bOutro);
-  acoes.appendChild(estadoCopia);
-  raiz.appendChild(acoes);
-
+  rod.appendChild(bCopiar); rod.appendChild(bOutro); rod.appendChild(est);
+  raiz.appendChild(rod);
   return raiz;
 }
 

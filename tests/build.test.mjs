@@ -27,11 +27,11 @@ test('arquivo único: nada de script, estilo, imagem ou fonte de outro domínio'
   assert.ok(!/@import/i.test(html));
   const urls = (html.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u) => !/w3\.org/.test(u));
   for (const u of urls) {
-    assert.ok(/^https:\/\/(mempool\.space|blockstream\.info|api\.venice\.ai|highlight-input\.vercel\.app)$/.test(u), 'host inesperado: ' + u);
+    assert.ok(/^https:\/\/(mempool\.space|blockstream\.info|api\.venice\.ai|highlight-input\.vercel\.app|btc-chave-exposta\.vercel\.app)$/.test(u), 'host inesperado: ' + u);
   }
   // única URL de recurso: a fonte do próprio site
   const recursos = html.match(/url\(([^)]+)\)/g) || [];
-  assert.deepEqual(recursos, ['url("/assets/inter.woff2")']);
+  assert.deepEqual(recursos, ['url("/assets/geist.woff2")', 'url("/assets/geist-mono.woff2")']);
 });
 
 test('CSP da página restringe as conexões a mempool.space, blockstream.info e ao próprio site', () => {
@@ -48,10 +48,10 @@ test('textos fixos pedidos estão na página', () => {
   const html = ler('public/index.html');
   assert.ok(html.includes('lang="pt-BR"'));
   assert.ok(html.includes('Cole um endereço de Bitcoin'));
-  assert.ok(html.includes('Não guardamos nada. O endereço é consultado direto do seu navegador numa API pública (mempool.space) e nunca passa pelo nosso servidor.'));
+  assert.ok(html.includes('A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.'));
   assert.ok(html.includes('href="/custo/"'));
   assert.ok(html.includes('aria-live="polite"'));
-  assert.ok(html.includes('Analisar outro endereço'));
+  assert.ok(html.includes('Analisar outro'));
   assert.ok(html.includes('Copiar relatório'));
 });
 
