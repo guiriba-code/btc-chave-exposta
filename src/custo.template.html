@@ -28,21 +28,27 @@ p{margin:0 0 12px}
 
 <main>
 <style>
-.pergunta{margin-top:clamp(28px,9vh,84px)}
-.pergunta h1{font:inherit;margin:0;padding:16px 0;flex:1;min-width:0}
-.cenarios{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0}
+.pergunta{margin:clamp(28px,9vh,84px) 0 0;font-size:clamp(22px,4.4vw,28px);line-height:1.6;font-weight:400;letter-spacing:-.01em;text-wrap:balance}
+.pergunta__dica{margin-top:10px}
+/* lacuna: o texto visível é um span; um <select> transparente por cima recebe clique, toque e teclado */
+.lacuna{position:relative;display:inline-flex;align-items:center;gap:4px;padding:0 6px 0 10px;margin:0 1px;border-radius:10px;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 0 var(--ring);color:var(--text);font-weight:500;white-space:nowrap;cursor:pointer;transition:border-color .15s var(--ease-out),background-color .15s var(--ease-out)}
+.lacuna:hover{border-color:var(--line-focus)}
+.lacuna:focus-within{border-color:var(--text);box-shadow:0 0 0 3px var(--ring)}
+.lacuna:active{transform:scale(.98)}
+.lacuna select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;appearance:none}
+.lacuna svg{width:.7em;height:.7em;color:var(--text-muted);flex:none}
+.lacuna__txt{border-bottom:1.5px dashed color-mix(in srgb,var(--text) 35%,transparent);line-height:1.25}
+.lacuna[hidden]{display:none}
+@media (max-width:480px){.lacuna{white-space:normal}}
 .regua{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:16px 0 0}
 .regua input[type=range]{width:100%;accent-color:var(--text)}
 .regua output{font:500 13px/19.5px var(--mono);min-width:5ch;text-align:right}
-.nota{text-align:center;max-width:520px;margin:14px auto 0}
+.nota{max-width:560px;margin:16px 0 0}
 </style>
-<div class="composer pergunta"><h1 id="pergunta"></h1></div>
-<div role="group" aria-label="Cenário" class="cenarios" id="cenarios">
-  <button type="button" class="chip" data-c="hoje" aria-pressed="false"><span>Hoje, com o melhor ataque público</span> <span class="tag up">Fato</span></button>
-  <button type="button" class="chip" data-c="boato" aria-pressed="true"><span>O boato do ataque 2<sup>n/3</sup></span> <span class="tag warn">Boato</span></button>
-  <button type="button" class="chip" data-c="quantico" aria-pressed="false"><span>Com um computador quântico</span> <span class="tag">Hipótese</span></button>
-  <button type="button" class="chip" data-c="livre" aria-pressed="false">Outro nível de segurança</button>
-</div>
+<h1 class="pergunta" id="pergunta">Quanto custa quebrar
+  <label class="lacuna"><span class="lacuna__txt" id="lAlvoTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="lAlvo" aria-label="Chave atacada"></select></label>
+  <label class="lacuna"><span class="lacuna__txt" id="lCenTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="lCen" aria-label="Cenário"></select></label><span id="lMeioPre"> usando </span><label class="lacuna" id="lMeioBox"><span class="lacuna__txt" id="lMeioTxt"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="lMeio" aria-label="Equipamento"></select></label>?</h1>
+<p class="small muted pergunta__dica">Toque nas partes sublinhadas para trocar.</p>
 <div class="regua" id="regua">
   <label for="bits" class="small muted">Bits de segurança</label>
   <input type="range" id="bits" min="60" max="128" step="1" value="85">
@@ -245,10 +251,14 @@ function respostaClassica() {
   const cg = g.custo * k, c1 = a1.eletricidade * k, c2 = a2.eletricidade * k, hw = a1.hardware;
   const alvo = ALVOS.find((a) => a.id === E.alvoId);
   const nomeAlvo = E.alvoId === 'livre' ? 'a chave escolhida' : alvo.frase;
+  const usaG = E.meio !== 'asic', usaA = E.meio !== 'gpu';
+  /* menor custo entre os meios escolhidos: só eletricidade, e com o hardware */
+  const minLuz = Math.min(usaG ? cg : Infinity, usaA ? c1 : Infinity), minTudo = Math.min(usaG ? cg : Infinity, usaA ? c1 + hw : Infinity);
+  const longe = (!usaG || g.anos * k > IDADE_UNIVERSO_ANOS) && (!usaA || a1.anos * k > 1000);
   let selo, classe;
-  if (g.anos * k > IDADE_UNIVERSO_ANOS && a1.anos * k > 1000) { selo = 'Fora de alcance'; classe = 'ok'; }
-  else if (Math.min(cg, c1) > p) { selo = 'Custa mais do que rende'; classe = 'ok'; }
-  else if (Math.min(cg, c1 + hw) > p) { selo = 'A conta de luz se paga, os chips não'; classe = 'atencao'; }
+  if (longe) { selo = 'Fora de alcance'; classe = 'ok'; }
+  else if (minLuz > p) { selo = 'Custa mais do que rende'; classe = 'ok'; }
+  else if (minTudo > p) { selo = 'A conta de luz se paga, os chips não'; classe = 'atencao'; }
   else { selo = 'Paga-se no papel'; classe = 'risco'; }
   const eq = (c) => { const s = saldoDeEquilibrio({ custo: c, precoUSD: E.precoUSD, queda: E.queda }); return s > 21e6 ? 'mais bitcoin do que existe' : btcFmt(s) + ' BTC'; };
   const kTxt = k > 1 ? `as <b>${k} chaves</b> do alvo` : '<b>uma</b> chave';
@@ -260,19 +270,20 @@ function respostaClassica() {
   else {
     const [gv, gs] = fr(cg), [v1, s1] = fr(c1), [v2, s2] = fr(c2);
     const aTxt = v1 === v2 ? `<b>${v1}</b>${s1}` : (s1 === s2 ? `entre <b>${v1}</b> e <b>${v2}</b>${s2}` : `entre <b>${v1}</b>${s1} e <b>${v2}</b>${s2}`);
-    comp = `Com GPUs, o ataque custa <b>${gv}</b>${gs}. Com ASICs, a conta de luz fica ${v1 === v2 ? 'em ' : ''}${aTxt}, antes de pagar os chips.`;
+    const cG = `Com GPUs, o ataque custa <b>${gv}</b>${gs}.`, cA = `Com ASICs, a conta de luz fica ${v1 === v2 ? 'em ' : ''}${aTxt}, antes de pagar os chips.`;
+    comp = E.meio === 'gpu' ? cG : E.meio === 'asic' ? cA : cG + ' ' + cA;
   }
   const tagCls = { ok: 'up', atencao: 'warn', risco: 'down' }[classe];
   return `
-    <div class="cab"><p class="eyebrow">Custo por chave com 2<sup>${pt(E.bits, 1)}</sup> operações</p><span class="tag ${tagCls}">${selo}</span></div>
+    <div class="cab"><p class="eyebrow">${k > 1 ? `Custo para quebrar ${k} chaves, 2<sup>${pt(E.bits, 1)}</sup> operações cada` : `Custo por chave com 2<sup>${pt(E.bits, 1)}</sup> operações`}</p><span class="tag ${tagCls}">${selo}</span></div>
     <ul class="rows linhas">
-      <li><span class="q"><i class="ch" style="background:var(--serie-gpu)"></i>Alugando GPUs</span><span class="v">${U(cg)}</span><span class="d">${tempo(g.anos * k)} com ${pt(E.gpu.nGPUs / 1e6, 2)} ${E.gpu.nGPUs === 1e6 ? 'milhão' : 'milhões'} de GPUs</span></li>
-      <li><span class="q"><i class="ch" style="background:var(--serie-asic)"></i>ASICs dedicados, só eletricidade</span><span class="v">${faixa(c1, c2, U)}</span><span class="d">${faixa(a1.anos * k, a2.anos * k, tempo)} com uma frota ${fracTxt}</span></li>
-      <li><span class="q">Construir essa frota</span><span class="v">${U(hw)}</span><span class="d">A preço de máquina de mineração, com ${pt(a1.potenciaGW, 1)} GW ligados. Não inclui projetar o chip nem conseguir fábrica.</span></li>
+      ${usaG ? `<li><span class="q"><i class="ch" style="background:var(--serie-gpu)"></i>Alugando GPUs</span><span class="v">${U(cg)}</span><span class="d">${tempo(g.anos * k)} com ${pt(E.gpu.nGPUs / 1e6, 2)} ${E.gpu.nGPUs === 1e6 ? 'milhão' : 'milhões'} de GPUs</span></li>` : ''}
+      ${usaA ? `<li><span class="q"><i class="ch" style="background:var(--serie-asic)"></i>ASICs dedicados, só eletricidade</span><span class="v">${faixa(c1, c2, U)}</span><span class="d">${faixa(a1.anos * k, a2.anos * k, tempo)} com uma frota ${fracTxt}</span></li>
+      <li><span class="q">Construir essa frota</span><span class="v">${U(hw)}</span><span class="d">A preço de máquina de mineração, com ${pt(a1.potenciaGW, 1)} GW ligados. Não inclui projetar o chip nem conseguir fábrica.</span></li>` : ''}
     </ul>
     <div class="texto">
       <p>O alvo é ${nomeAlvo}: <b class="num">${btcFmt(E.alvoBTC)} BTC</b>, ou <b>${U(p)}</b>${E.queda > 0 ? ` depois de uma queda de ${pt(E.queda * 100, 0)}% no preço` : ''}${k > 1 && E.alvoId === 'livre' ? `, protegido por ${k} chaves` : ''}. ${comp}</p>
-      <p class="small muted">Saldo mínimo para o ataque se pagar: <span class="num">${eq(c1)}</span> com ASICs no melhor caso (só eletricidade), <span class="num">${eq(c1 + hw)}</span> somando os chips, <span class="num">${eq(cg)}</span> com GPUs.</p>
+      <p class="small muted">Saldo mínimo para o ataque se pagar: ${[usaA ? `<span class="num">${eq(c1)}</span> com ASICs no melhor caso (só eletricidade), <span class="num">${eq(c1 + hw)}</span> somando os chips` : '', usaG ? `<span class="num">${eq(cg)}</span> com GPUs` : ''].filter(Boolean).join(', ')}.</p>
     </div>`;
 }
 
@@ -356,6 +367,29 @@ function grafico() {
   $('tabela').innerHTML = `<thead><tr><th>Operações</th><th>GPUs alugadas</th><th>ASICs, eletricidade</th><th>Prazo com ASICs</th></tr></thead><tbody>${linhasT}</tbody>`;
 }
 
+/* ---------- lacunas da pergunta ---------- */
+const CENARIOS = [
+  { v: 'hoje', txt: 'hoje', html: 'hoje' },
+  { v: 'boato', txt: 'se o boato do 2^(n/3) for verdade', html: 'se o boato do 2<sup>n/3</sup> for verdade' },
+  { v: 'quantico', txt: 'com um computador quântico', html: 'com um computador quântico' },
+  { v: 'livre', txt: 'com outro nível de segurança', html: 'com 2<sup>' + 0 + '</sup> operações' },
+];
+const MEIOS = [
+  { v: 'ambos', txt: 'GPUs ou ASICs' },
+  { v: 'gpu', txt: 'GPUs alugadas' },
+  { v: 'asic', txt: 'ASICs dedicados' },
+];
+const TAG_CEN = { hoje: '<span class="tag up">Fato</span> ', boato: '<span class="tag warn">Boato</span> ', quantico: '<span class="tag">Hipótese</span> ', livre: '' };
+function pintarLacunas() {
+  const al = ALVOS.find((a) => a.id === E.alvoId);
+  $('lAlvo').value = E.alvoId; $('lAlvoTxt').textContent = al.curto;
+  $('lCen').value = E.cenario;
+  $('lCenTxt').innerHTML = E.cenario === 'livre' ? 'com 2<sup>' + E.bits + '</sup> operações' : CENARIOS.find((c) => c.v === E.cenario).html;
+  $('lMeio').value = E.meio; $('lMeioTxt').textContent = MEIOS.find((m) => m.v === E.meio).txt;
+  const q = E.cenario === 'quantico';
+  $('lMeioBox').hidden = q; $('lMeioPre').hidden = q;
+}
+
 /* ---------- render ---------- */
 const NOTAS = {
   hoje: 'O melhor ataque público contra uma curva de 256 bits (Pollard rho) faz cerca de 2<sup>128</sup> operações. É o que protege o Bitcoin hoje.',
@@ -364,14 +398,11 @@ const NOTAS = {
   livre: 'Arraste para ver quanto cada bit perdido barateia o ataque.',
 };
 function render() {
-  document.querySelectorAll('#cenarios button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === E.cenario)));
   const q = E.cenario === 'quantico';
   $('regua').style.display = E.cenario === 'livre' ? '' : 'none';
-  const chave = E.k > 1 ? E.k + ' chaves' : 'uma chave';
-  const cen = { hoje: 'hoje', boato: 'se o boato do 2<sup>n/3</sup> for verdade', quantico: 'com um computador quântico', livre: 'com 2<sup>' + E.bits + '</sup> operações' }[E.cenario];
-  $('pergunta').innerHTML = `Quanto custa quebrar <span class="pill topic">${chave}</span> do Bitcoin <span class="pill">${cen}</span>?`;
+  pintarLacunas();
   $('bitsOut').innerHTML = '2<sup>' + E.bits + '</sup>';
-  $('notaCenario').innerHTML = NOTAS[E.cenario];
+  $('notaCenario').innerHTML = TAG_CEN[E.cenario] + NOTAS[E.cenario];
   $('resposta').innerHTML = q ? respostaQuantica() : respostaClassica();
   $('sec-grafico').style.display = q ? 'none' : '';
   if (q) $('premQ').open = true;
@@ -387,11 +418,16 @@ function montar() {
   for (const [id, txt] of Object.entries(NOTAS_CAMPOS)) if ($(id)) $(id).innerHTML = txt;
   $('fatos').innerHTML = FATOS.map((f) => `<li><span class="tag ${f.cor}">${f.tipo}</span><span>${f.texto}</span></li>`).join('');
   $('fontes').innerHTML = FONTES.map((f) => `<li><a href="${f.url}" rel="noopener">${f.titulo}</a>${f.nota ? '. ' + f.nota : ''}</li>`).join('');
-  document.querySelectorAll('#cenarios button').forEach((b) => b.addEventListener('click', () => {
-    E.cenario = b.dataset.c;
+  $('lAlvo').innerHTML = ALVOS.map((a) => `<option value="${a.id}">${a.curto}</option>`).join('');
+  $('lCen').innerHTML = CENARIOS.map((c) => `<option value="${c.v}">${c.txt}</option>`).join('');
+  $('lMeio').innerHTML = MEIOS.map((m) => `<option value="${m.v}">${m.txt}</option>`).join('');
+  $('lCen').addEventListener('change', () => {
+    E.cenario = $('lCen').value;
     if (E.cenario === 'hoje') E.bits = 128; if (E.cenario === 'boato') E.bits = 85;
     preencherCampos(); render();
-  }));
+  });
+  $('lMeio').addEventListener('change', () => { E.meio = $('lMeio').value; render(); });
+  $('lAlvo').addEventListener('change', () => { $('alvo').value = $('lAlvo').value; $('alvo').dispatchEvent(new Event('change')); });
   $('bits').addEventListener('input', () => { E.bits = +$('bits').value; render(); });
   for (const [id, , gravar] of CAMPOS) $(id).addEventListener('input', () => {
     const [, ler] = CAMPOS.find((c) => c[0] === id); gravar(lerNum($(id), ler()));

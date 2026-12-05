@@ -8,7 +8,7 @@ const PADRAO = {
   asic: { fatorMin: 100, fatorMax: 1000, hashrateEHs: 895, jPorTH: 17, usdPorKWh: 0.082, fracRede: 1, usdPorTH: 18 },
   q: { qubitsFisicos: 500e3, usdPorQubit: 1000, horasPorChave: 0.38, vidaUtilAnos: 5, disponibilidade: 0.5, potenciaMW: 3 },
   qEstId: 'google',
-  alvoId: 'binance', alvoBTC: 248597.59, k: 1,
+  alvoId: 'binance', alvoBTC: 248597.59, k: 1, meio: 'ambos',
   precoUSD: 44250, queda: 0,
 };
 
@@ -17,15 +17,15 @@ const MEDIDO = { precoUSD: 43178, hashrateEHs: 970, jPorTH: 17, usdPorKWh: 0.05 
 
 /* Saldos: mempool.space em 5/12/2026. Tipo de script e chaves: consulta on-chain (Dune 9251769). */
 const ALVOS = [
-  { id: 'binance', nome: 'Maior endereço do Bitcoin: carteira fria da Binance, chave única', frase: 'o maior endereço do Bitcoin, uma carteira fria da Binance', btc: 248597.59, k: 1,
+  { id: 'binance', curto: 'a carteira fria da Binance', nome: 'Maior endereço do Bitcoin: carteira fria da Binance, chave única', frase: 'o maior endereço do Bitcoin, uma carteira fria da Binance', btc: 248597.59, k: 1,
     nota: 'É o alvo do tweet. A chave pública já apareceu na blockchain e o endereço usa uma chave só (P2SH-P2WPKH), não multisig.' },
-  { id: 'bitfinex', nome: 'Carteira fria da Bitfinex: multisig 3-de-5', frase: 'uma carteira fria da Bitfinex, protegida por multisig 3-de-5', btc: 157010.08, k: 3,
+  { id: 'bitfinex', curto: 'o multisig da Bitfinex', nome: 'Carteira fria da Bitfinex: multisig 3-de-5', frase: 'uma carteira fria da Bitfinex, protegida por multisig 3-de-5', btc: 157010.08, k: 3,
     nota: 'O script já foi revelado. Para gastar, o atacante precisa quebrar 3 das 5 chaves.' },
-  { id: 'robinhood', nome: 'Endereço de 140 mil BTC atribuído à Robinhood, chave única', frase: 'um endereço de chave única atribuído à Robinhood', btc: 140849.99, k: 1,
+  { id: 'robinhood', curto: 'um endereço de 140 mil BTC atribuído à Robinhood', nome: 'Endereço de 140 mil BTC atribuído à Robinhood, chave única', frase: 'um endereço de chave única atribuído à Robinhood', btc: 140849.99, k: 1,
     nota: 'SegWit nativo (P2WPKH) que já gastou, então a chave está exposta. A atribuição à Robinhood vem de exploradores de blocos.' },
-  { id: 'satoshi', nome: 'Um bloco minerado em 2009: 50 BTC pagos direto a uma chave pública', frase: 'uma das saídas de 50 BTC mineradas em 2009, pagas direto a uma chave pública', btc: 50, k: 1,
+  { id: 'satoshi', curto: 'uma moeda minerada em 2009', nome: 'Um bloco minerado em 2009: 50 BTC pagos direto a uma chave pública', frase: 'uma das saídas de 50 BTC mineradas em 2009, pagas direto a uma chave pública', btc: 50, k: 1,
     nota: 'O cerca de 1,1 milhão de BTC atribuído a Satoshi está em umas 22 mil saídas desse tipo. Cada uma é uma chave e um ataque separado.' },
-  { id: 'livre', nome: 'Outro saldo', frase: 'a chave escolhida', btc: null, nota: 'Digite o saldo e o número de chaves nos campos abaixo.' },
+  { id: 'livre', curto: 'uma chave com outro saldo', nome: 'Outro saldo', frase: 'a chave escolhida', btc: null, nota: 'Digite o saldo e o número de chaves nos campos abaixo.' },
 ];
 
 /* Estimativas de ataque completo com Shor. Potência: 6 W por qubit físico (RAND 2023, citado em postquantum.com). */
