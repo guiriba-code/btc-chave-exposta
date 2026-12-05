@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seu endereço de Bitcoin está exposto?</title>
+<meta name="description" content="Veja quanto um endereço de Bitcoin ficaria exposto se as curvas elípticas de 256 bits fossem quebradas. A consulta sai direto do seu navegador.">
+<meta name="referrer" content="no-referrer">
+<!-- A página só pode falar com: o próprio site (fonte e /api/resumo, que não recebe o endereço), mempool.space e blockstream.info. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://mempool.space https://blockstream.info; img-src data:; base-uri 'none'; form-action 'none'">
+<script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.colorScheme=t}catch(e){}</script>
+<style>
+/*__TEMA__*/
+
+/* ==========================================================================
+   Página do verificador. Cores, raio e fontes vêm só dos tokens de src/tema.css.
+   ========================================================================== */
+main{max-width:calc(var(--col) + 32px);margin:0 auto;padding:0 16px 72px}
+h1,h2,h3,p,ul,ol{margin:0}
+[hidden]{display:none!important}
+.so-leitor{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.quebra{overflow-wrap:anywhere;word-break:break-all}
+@media (max-width:420px){.topbar{padding-inline:12px;gap:8px}.topbar nav{gap:0}.topbar nav a{padding:6px 8px}}
+@media (max-width:380px){.topbar nav a{padding:6px}.theme button{width:25px}}
+
+/* campo: fica a uns 30vh do topo antes da análise e sobe depois */
+.inicio{margin-top:max(24px,calc(30vh - 52px));transition:margin-top .35s var(--ease-out)}
+body[data-estado="resultado"] .inicio{margin-top:24px}
+.composer{align-items:flex-end}
+.composer:focus-within{border-color:var(--text)}
+.composer__col{flex:1;min-width:0;display:flex;flex-direction:column}
+.composer .composer__col textarea{flex:none;width:100%;max-height:176px;line-height:24px;overflow-wrap:anywhere;word-break:break-all}
+.composer__col.tem-dica textarea{padding-bottom:6px}
+.composer__dica{padding:0 0 13px;font-size:13px;line-height:22px;color:var(--text-muted)}
+.composer .send{margin-bottom:12px}
+.erro{margin-top:10px;padding:9px 12px;border-radius:var(--radius);color:color-mix(in srgb,var(--down) 75%,var(--text));background:color-mix(in srgb,var(--down) 10%,transparent);font-weight:500;font-size:14px;line-height:21px}
+
+.exemplos{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:22px}
+.exemplos .chip{max-width:100%;text-align:left}
+.sobre{max-width:440px;margin:14px auto 0;text-align:center;text-wrap:pretty}
+.sobre + .sobre{margin-top:8px}
+body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .sobre{display:none}
+
+/* relatório */
+.resultado{margin-top:20px}
+.resultado:empty{margin-top:0}
+.relatorio{display:grid;gap:12px}
+.relatorio > *{min-width:0}
+.card .eyebrow{margin:0 0 8px}
+.texto{font-size:15px;line-height:23px;text-wrap:pretty}
+.texto + .texto{margin-top:10px}
+.carregando{display:flex;align-items:center;gap:10px;color:var(--text-muted)}
+.giro{flex:none;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--text);border-radius:50%;animation:giro .9s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
+
+[data-status="ok"]{--estado:var(--up)}
+[data-status="atencao"]{--estado:var(--warn)}
+[data-status="risco"]{--estado:var(--down)}
+[data-status="neutro"]{--estado:var(--text-muted)}
+/* contraste AA: no tema claro as cores de estado ficam abaixo de 4,5:1 sobre o próprio fundo tingido; aqui o texto é puxado para --text */
+.tag{white-space:nowrap;color:color-mix(in srgb,var(--text-muted) 75%,var(--text))}
+.tag.up{color:color-mix(in srgb,var(--up) 75%,var(--text))}
+.tag.warn{color:color-mix(in srgb,var(--warn) 75%,var(--text))}
+.tag.down{color:color-mix(in srgb,var(--down) 75%,var(--text))}
+
+.veredito{border-color:color-mix(in srgb,var(--estado) 40%,var(--line))}
+.veredito__endereco{font:400 12px/18px var(--mono);color:var(--text-muted)}
+.veredito__topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.veredito__rotulo{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.veredito__frase{margin-top:8px;text-wrap:pretty}
+.veredito__ressalva{margin-top:8px;color:var(--text-muted);text-wrap:pretty}
+.nota{margin-top:12px;padding:9px 12px;border-radius:var(--radius-s);background:var(--bubble);font-size:14px;line-height:21px}
+
+.rows .par{display:flex;justify-content:space-between;gap:16px}
+.rows .par > :last-child{text-align:right;font-weight:500}
+.criterio__topo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.criterio__pergunta{font-weight:500}
+.criterio__porque{margin-top:2px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
+.criterio__topo .tag{margin-top:3px}
+
+.marcar{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.marcar input{flex:none;width:16px;height:16px;margin:4px 0 0;accent-color:var(--text)}
+.marcar__detalhe{margin:2px 0 0 26px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
+.marcar__nota{margin-top:10px;padding:9px 12px;border-radius:var(--radius-s);background:var(--topic-fill);box-shadow:inset 0 -1.5px 0 var(--topic-line);font-size:14px;line-height:21px;font-weight:500}
+
+.grupo{font-size:13px;line-height:19.5px;font-weight:600;margin-top:14px}
+.grupo:first-of-type{margin-top:4px}
+.passo{display:grid;grid-template-columns:22px 1fr}
+.passo__n{color:var(--text-muted)}
+.passo__titulo{font-weight:500}
+.passo__texto{margin-top:2px;color:var(--text-muted);font-size:14px;line-height:21px;text-wrap:pretty}
+
+.ligacao{display:flex;align-items:center;justify-content:space-between;gap:12px;text-decoration:none;font-weight:500}
+.ligacao:hover{border-color:var(--line-focus)}
+.ligacao svg{flex:none;width:16px;height:16px;color:var(--text-muted)}
+.acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}
+.acoes__estado{flex-basis:100%;min-height:19.5px}
+</style>
+</head>
+<body data-estado="inicio">
+
+<header class="topbar">
+  <nav aria-label="Ferramentas"><a href="/" aria-current="page">Verificar endereço</a><a href="/custo/">Custo de ataque</a></nav>
+  <div class="theme" role="group" aria-label="Tema">
+    <button type="button" data-tema="system" aria-label="Tema do sistema" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+    <button type="button" data-tema="light" aria-label="Tema claro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button type="button" data-tema="dark" aria-label="Tema escuro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <h1 class="so-leitor">Verificador de exposição de endereço de Bitcoin</h1>
+
+  <div class="inicio" role="search">
+    <div class="composer">
+      <div class="composer__col" id="coluna">
+        <label class="so-leitor" for="endereco">Endereço de Bitcoin</label>
+        <textarea id="endereco" rows="1" placeholder="Cole um endereço de Bitcoin"
+          autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"
+          aria-describedby="dica erro privacidade"></textarea>
+        <p class="composer__dica" id="dica" hidden></p>
+      </div>
+      <button class="send" id="analisar" type="button" aria-label="Analisar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button>
+    </div>
+    <p class="erro" id="erro" role="alert" hidden></p>
+
+    <div class="exemplos" role="group" aria-label="Exemplos de endereço">
+      <button type="button" class="chip" data-exemplo="bc1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq9e75rs">Endereço SegWit nunca gasto <span class="tag">Exemplo</span></button>
+      <button type="button" class="chip" data-exemplo="bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr">Endereço Taproot <span class="tag">Exemplo</span></button>
+      <button type="button" class="chip" data-exemplo="1BgGZ9tcN4rm9KBzDn7KprQz87SZ26SAMH">Endereço Legacy reutilizado <span class="tag">Exemplo</span></button>
+    </div>
+    <p class="sobre small muted">Mostra quanto um endereço ficaria exposto se as curvas elípticas de 256 bits fossem quebradas.</p>
+    <p class="sobre small muted" id="privacidade">Não guardamos nada. O endereço é consultado direto do seu navegador numa API pública (mempool.space) e nunca passa pelo nosso servidor.</p>
+  </div>
+
+  <section class="resultado" id="resultado" aria-live="polite" aria-label="Resultado da análise"></section>
+</main>
+
+<noscript><p style="text-align:center;padding:16px">Esta ferramenta precisa de JavaScript: a análise roda inteira no seu navegador.</p></noscript>
+
+<script>
+(function () {
+'use strict';
+
+// ---- lib/analise.mjs (embutido por build.mjs; não edite aqui) ----
+/*__ANALISE_MJS__*/
+// ---- fim de lib/analise.mjs ----
+
+var FONTES = [
+  { nome: 'mempool.space', base: 'https://mempool.space/api' },
+  { nome: 'blockstream.info', base: 'https://blockstream.info/api' },
+];
+var TEMPO_LIMITE_MS = 8000;
+var CLASSE_TAG = { ok: 'tag up', atencao: 'tag warn', risco: 'tag down', neutro: 'tag' };
+
+var elCampo = document.getElementById('endereco');
+var elColuna = document.getElementById('coluna');
+var elDica = document.getElementById('dica');
+var elBotao = document.getElementById('analisar');
+var elErro = document.getElementById('erro');
+var elResultado = document.getElementById('resultado');
+
+var pedidoAtual = 0; // descarta respostas de análises antigas
+var ocupado = false;
+var estado = { relatorio: null, marcados: {}, resumo: '' }; // só em memória
+
+// ---------------------------------------------------------------- tema
+(function () {
+  var botoes = document.querySelectorAll('.theme button');
+  function marcar(tema) {
+    for (var i = 0; i < botoes.length; i++) {
+      botoes[i].setAttribute('aria-pressed', botoes[i].getAttribute('data-tema') === tema ? 'true' : 'false');
+    }
+  }
+  function aplicar(tema) {
+    if (tema === 'light' || tema === 'dark') document.documentElement.dataset.colorScheme = tema;
+    else delete document.documentElement.dataset.colorScheme;
+    marcar(tema === 'light' || tema === 'dark' ? tema : 'system');
+  }
+  for (var i = 0; i < botoes.length; i++) {
+    botoes[i].addEventListener('click', function (ev) {
+      var tema = ev.currentTarget.getAttribute('data-tema');
+      aplicar(tema);
+      try {
+        if (tema === 'system') localStorage.removeItem('tema');
+        else localStorage.setItem('tema', tema);
+      } catch (e) { /* sem armazenamento: vale só para esta visita */ }
+    });
+  }
+  marcar(document.documentElement.dataset.colorScheme || 'system');
+})();
+
+// ---------------------------------------------------------------- utilidades de DOM
+function el(tag, classe, texto) {
+  var n = document.createElement(tag);
+  if (classe) n.className = classe;
+  if (texto != null) n.textContent = texto;
+  return n;
+}
+
+function tag(status, rotulo) {
+  return el('span', CLASSE_TAG[status] || 'tag', rotulo);
+}
+
+function cartao(titulo) {
+  var s = el('section', 'card');
+  if (titulo) s.appendChild(el('h2', 'eyebrow', titulo));
+  return s;
+}
+
+function mostrarErro(msg) {
+  elErro.textContent = msg;
+  elErro.hidden = false;
+  elCampo.setAttribute('aria-invalid', 'true');
+  // a mensagem de erro substitui a dica discreta de dentro do campo
+  elDica.hidden = true;
+  elColuna.classList.remove('tem-dica');
+  ajustarAltura();
+}
+
+function limparErro() {
+  elErro.hidden = true;
+  elErro.textContent = '';
+  elCampo.removeAttribute('aria-invalid');
+}
+
+function ajustarAltura() {
+  elCampo.style.height = 'auto';
+  elCampo.style.height = Math.max(40, Math.min(elCampo.scrollHeight, 176)) + 'px';
+}
+
+function atualizarBotao() {
+  elBotao.disabled = ocupado || elCampo.value.trim() === '';
+  elBotao.setAttribute('aria-label', ocupado ? 'Analisando' : 'Analisar');
+}
+
+function definirOcupado(v) {
+  ocupado = v;
+  atualizarBotao();
+  elResultado.setAttribute('aria-busy', v ? 'true' : 'false');
+}
+
+// Realce ao vivo: mostra dentro do campo o tipo reconhecido. Texto inválido só ganha uma dica discreta.
+function atualizarRealce() {
+  while (elDica.firstChild) elDica.removeChild(elDica.firstChild);
+  var texto = elCampo.value.trim();
+  if (!texto) {
+    elDica.hidden = true;
+  } else {
+    var c = classificarEndereco(texto);
+    if (c.status === 'ok') elDica.appendChild(el('span', 'pill', TIPOS[c.tipo].nome));
+    else if (c.status === 'aviso' && c.codigo === 'segredo') elDica.appendChild(el('span', 'pill topic', 'Parece chave privada ou seed. Não envie.'));
+    else if (c.status === 'aviso') elDica.appendChild(document.createTextNode(c.titulo));
+    else elDica.appendChild(document.createTextNode('Ainda não é um endereço de Bitcoin completo'));
+    elDica.hidden = false;
+  }
+  elColuna.classList.toggle('tem-dica', !elDica.hidden);
+  ajustarAltura();
+  atualizarBotao();
+}
+
+function trocarResultado(no) {
+  while (elResultado.firstChild) elResultado.removeChild(elResultado.firstChild);
+  if (no) elResultado.appendChild(no);
+  document.body.setAttribute('data-estado', no ? 'resultado' : 'inicio');
+}
+
+// ---------------------------------------------------------------- rede
+function buscarJSON(url, limiteMs) {
+  var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, limiteMs);
+  return Promise.resolve()
+    .then(function () {
+      return fetch(url, {
+        signal: ctrl ? ctrl.signal : undefined,
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        cache: 'no-store',
+        headers: { accept: 'application/json' },
+      });
+    })
+    .then(function (r) {
+      if (r.status !== 200) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(
+      function (j) { clearTimeout(timer); return j; },
+      function (e) { clearTimeout(timer); throw e; }
+    );
+}
+
+function caminhoDoEndereco(classif) {
+  // P2PK não tem "endereço": as APIs Esplora consultam pelo hash do script
+  if (classif.tipo === 'p2pk') return '/scripthash/' + scriptHashP2pk(classif.endereco);
+  return '/address/' + classif.endereco;
+}
+
+// Tenta cada fonte em ordem. Devolve { fatos, script, fonte } ou null (modo offline).
+function consultarRede(classif) {
+  var i = 0;
+  function proxima() {
+    if (i >= FONTES.length) return Promise.resolve(null);
+    var fonte = FONTES[i++];
+    var caminho = caminhoDoEndereco(classif);
+    return buscarJSON(fonte.base + caminho, TEMPO_LIMITE_MS)
+      .then(function (json) {
+        var fatos = fatosDeEsplora(classif.tipo, json);
+        if (!TIPOS[classif.tipo].deScript || fatos.gastos === 0) {
+          return { fatos: fatos, script: null, fonte: fonte.nome };
+        }
+        // melhor esforço: ler o script revelado na primeira página de transações
+        return buscarJSON(fonte.base + caminho + '/txs', TEMPO_LIMITE_MS)
+          .then(function (txs) { return detectarScript(classif.tipo, classif.endereco, txs); })
+          .catch(function () { return { m: 'unk' }; })
+          .then(function (script) { return { fatos: fatos, script: script, fonte: fonte.nome }; });
+      })
+      .catch(function () { return proxima(); });
+  }
+  return proxima();
+}
+
+function pedirResumo(rel, pedido) {
+  if (!rel.resumoParams) return;
+  if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+  // só tipo, flags e faixa de saldo: o endereço não vai nesta chamada
+  buscarJSON('/api/resumo?' + rel.resumoParams, 15000)
+    .then(function (j) {
+      if (pedido !== pedidoAtual || !j || typeof j.resumo !== 'string') return;
+      var texto = j.resumo.trim();
+      var alvo = document.getElementById('resumo-ia');
+      if (!texto || !alvo) return;
+      estado.resumo = texto;
+      alvo.appendChild(el('h2', 'eyebrow', 'Resumo em linguagem simples'));
+      alvo.appendChild(el('p', 'texto', texto));
+      alvo.appendChild(el('p', 'small muted', 'Texto gerado por IA a partir do veredito e dos critérios. O endereço não é enviado para gerar este resumo.'));
+      alvo.hidden = false;
+    })
+    .catch(function () { /* sem resumo: a página não mostra nada */ });
+}
+
+// ---------------------------------------------------------------- telas
+function telaCarregando() {
+  var c = el('div', 'card carregando');
+  c.appendChild(el('span', 'giro'));
+  c.appendChild(el('span', null, 'Consultando a rede a partir do seu navegador…'));
+  return c;
+}
+
+function telaAviso(classif) {
+  var a = el('div', 'card');
+  a.appendChild(el('h2', 'veredito__rotulo', classif.titulo));
+  a.appendChild(el('p', 'veredito__frase texto', classif.mensagem));
+  return a;
+}
+
+function telaRelatorio(rel) {
+  var raiz = el('article', 'relatorio');
+
+  // 1. veredito
+  var v = el('section', 'card veredito');
+  v.setAttribute('data-status', rel.veredito.status);
+  v.appendChild(el('p', 'veredito__endereco quebra', rel.endereco));
+  var topo = el('div', 'veredito__topo');
+  topo.appendChild(tag(rel.veredito.status, rel.veredito.rotuloStatus));
+  topo.appendChild(el('span', 'small muted', rel.tipoNome));
+  v.appendChild(topo);
+  var titulo = el('h2', 'veredito__rotulo', rel.veredito.rotulo);
+  titulo.style.marginTop = '6px';
+  v.appendChild(titulo);
+  v.appendChild(el('p', 'veredito__frase', rel.veredito.frase));
+  if (rel.veredito.ressalva) v.appendChild(el('p', 'veredito__ressalva', rel.veredito.ressalva));
+  rel.notas.forEach(function (n) { v.appendChild(el('p', 'nota', n)); });
+  raiz.appendChild(v);
+
+  // 7. resumo opcional (preenchido só se /api/resumo responder 200)
+  var resumo = cartao();
+  resumo.id = 'resumo-ia';
+  resumo.hidden = true;
+  raiz.appendChild(resumo);
+
+  // bloco fixo
+  var sig = cartao('O que isso significa');
+  rel.significado.forEach(function (p) { sig.appendChild(el('p', 'texto', p)); });
+  raiz.appendChild(sig);
+
+  // 2. fatos
+  var sf = cartao('Fatos do endereço');
+  var lf = el('ul', 'rows');
+  rel.fatos.forEach(function (f) {
+    var li = el('li', 'par');
+    li.appendChild(el('span', 'muted', f.rotulo));
+    li.appendChild(el('span', null, f.valor));
+    lf.appendChild(li);
+  });
+  sf.appendChild(lf);
+  raiz.appendChild(sf);
+
+  // 3. critérios
+  var sc = cartao('Critérios avaliados');
+  var lc = el('ul', 'rows');
+  rel.criterios.forEach(function (c) {
+    var li = el('li');
+    var linha = el('div', 'criterio__topo');
+    linha.appendChild(el('p', 'criterio__pergunta', c.pergunta));
+    linha.appendChild(tag(c.status, c.rotuloStatus));
+    li.appendChild(linha);
+    li.appendChild(el('p', 'criterio__porque', c.porque));
+    lc.appendChild(li);
+  });
+  sc.appendChild(lc);
+  raiz.appendChild(sc);
+
+  // 4. autoexame
+  var sa = cartao('O que o site não consegue ver');
+  sa.appendChild(el('p', 'small muted', 'A blockchain não mostra tudo. Marque o que vale para você. As marcas ficam só nesta página e somem quando você fecha.'));
+  var la = el('ul', 'rows');
+  la.style.marginTop = '6px';
+  var nota = el('p', 'marcar__nota', rel.autoexameNota);
+  nota.hidden = true;
+  nota.setAttribute('role', 'status');
+  rel.autoexame.forEach(function (a) {
+    var li = el('li');
+    var rotulo = el('label', 'marcar');
+    var caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.id = 'auto-' + a.id;
+    caixa.setAttribute('aria-describedby', 'auto-det-' + a.id);
+    caixa.addEventListener('change', function () {
+      if (caixa.checked) estado.marcados[a.id] = true; else delete estado.marcados[a.id];
+      nota.hidden = Object.keys(estado.marcados).length === 0;
+    });
+    rotulo.appendChild(caixa);
+    rotulo.appendChild(el('span', null, a.texto));
+    li.appendChild(rotulo);
+    var det = el('p', 'marcar__detalhe', a.detalhe);
+    det.id = 'auto-det-' + a.id;
+    li.appendChild(det);
+    la.appendChild(li);
+  });
+  sa.appendChild(la);
+  sa.appendChild(nota);
+  raiz.appendChild(sa);
+
+  // 5. o que fazer
+  var sr = cartao('O que fazer');
+  var prio = rel.recomendacoes.filter(function (r) { return r.prioridade; });
+  var geral = rel.recomendacoes.filter(function (r) { return !r.prioridade; });
+  var numero = 1;
+  function grupo(nome, itens) {
+    if (!itens.length) return;
+    sr.appendChild(el('h3', 'grupo', nome));
+    var ol = el('ol', 'rows');
+    ol.setAttribute('start', String(numero));
+    itens.forEach(function (r) {
+      var li = el('li', 'passo');
+      var num = el('span', 'passo__n num', numero + '.');
+      num.setAttribute('aria-hidden', 'true');
+      li.appendChild(num);
+      var corpo = el('div');
+      corpo.appendChild(el('p', 'passo__titulo', r.titulo));
+      corpo.appendChild(el('p', 'passo__texto', r.texto));
+      li.appendChild(corpo);
+      ol.appendChild(li);
+      numero++;
+    });
+    sr.appendChild(ol);
+  }
+  grupo('Prioridade para este endereço', prio);
+  grupo('Higiene geral', geral);
+  raiz.appendChild(sr);
+
+  // 6. link para a calculadora
+  var a = el('a', 'card ligacao');
+  a.href = rel.linkCusto.href;
+  a.appendChild(el('span', null, rel.linkCusto.texto));
+  var seta = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  seta.setAttribute('viewBox', '0 0 24 24');
+  seta.setAttribute('fill', 'none');
+  seta.setAttribute('stroke', 'currentColor');
+  seta.setAttribute('stroke-width', '2');
+  seta.setAttribute('stroke-linecap', 'round');
+  seta.setAttribute('stroke-linejoin', 'round');
+  seta.setAttribute('aria-hidden', 'true');
+  var traco = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  traco.setAttribute('d', 'M5 12h14M12.5 5.5L19 12l-6.5 6.5');
+  seta.appendChild(traco);
+  a.appendChild(seta);
+  raiz.appendChild(a);
+
+  // ações
+  var acoes = el('div', 'acoes');
+  var bCopiar = el('button', 'chip', 'Copiar relatório');
+  bCopiar.type = 'button';
+  var bOutro = el('button', 'chip', 'Analisar outro endereço');
+  bOutro.type = 'button';
+  var estadoCopia = el('p', 'acoes__estado small muted');
+  estadoCopia.setAttribute('role', 'status');
+  bCopiar.addEventListener('click', function () { copiarRelatorio(estadoCopia); });
+  bOutro.addEventListener('click', reiniciar);
+  acoes.appendChild(bCopiar);
+  acoes.appendChild(bOutro);
+  acoes.appendChild(estadoCopia);
+  raiz.appendChild(acoes);
+
+  return raiz;
+}
+
+// ---------------------------------------------------------------- ações
+function copiarRelatorio(elEstado) {
+  if (!estado.relatorio) return;
+  var texto = relatorioTexto(estado.relatorio, Object.keys(estado.marcados), estado.resumo);
+  function feito() { elEstado.textContent = 'Relatório copiado.'; }
+  function falhou() {
+    // plano B para navegadores e iframes sem a API de área de transferência
+    try {
+      var t = document.createElement('textarea');
+      t.value = texto;
+      t.setAttribute('readonly', '');
+      t.style.position = 'fixed';
+      t.style.opacity = '0';
+      document.body.appendChild(t);
+      t.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(t);
+      if (ok) { feito(); return; }
+    } catch (e) { /* cai na mensagem abaixo */ }
+    elEstado.textContent = 'Não deu para copiar automaticamente. Selecione o texto da página e copie à mão.';
+  }
+  try {
+    // a chamada precisa acontecer dentro do clique
+    var promessa = navigator.clipboard.writeText(texto);
+    if (promessa && typeof promessa.then === 'function') promessa.then(feito, falhou);
+    else feito();
+  } catch (e) {
+    falhou();
+  }
+}
+
+function zerarEstado() {
+  pedidoAtual++;
+  estado = { relatorio: null, marcados: {}, resumo: '' };
+}
+
+function reiniciar() {
+  zerarEstado();
+  definirOcupado(false);
+  limparErro();
+  trocarResultado(null);
+  elCampo.value = '';
+  atualizarRealce();
+  window.scrollTo(0, 0);
+  elCampo.focus();
+}
+
+function analisar() {
+  if (ocupado) return;
+  limparErro();
+  var classif = classificarEndereco(elCampo.value);
+
+  if (classif.status === 'invalido') {
+    zerarEstado();
+    trocarResultado(null);
+    mostrarErro(classif.mensagem);
+    elCampo.focus();
+    return;
+  }
+  if (classif.status === 'aviso') {
+    zerarEstado();
+    // se era segredo, tira do campo
+    if (classif.codigo === 'segredo') { elCampo.value = ''; atualizarRealce(); }
+    trocarResultado(telaAviso(classif));
+    return;
+  }
+
+  zerarEstado();
+  var pedido = pedidoAtual;
+  definirOcupado(true);
+  trocarResultado(telaCarregando());
+
+  consultarRede(classif)
+    .then(function (rede) {
+      if (pedido !== pedidoAtual) return;
+      var rel = rede
+        ? montarRelatorio(classif, rede.fatos, rede.script, rede.fonte)
+        : montarRelatorio(classif, null, null, null);
+      estado.relatorio = rel;
+      definirOcupado(false);
+      trocarResultado(telaRelatorio(rel));
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) elCampo.blur();
+      pedirResumo(rel, pedido);
+    })
+    .catch(function () {
+      if (pedido !== pedidoAtual) return;
+      definirOcupado(false);
+      trocarResultado(null);
+      mostrarErro('Algo deu errado ao montar o relatório. Tente de novo.');
+    });
+}
+
+// ---------------------------------------------------------------- eventos
+elBotao.addEventListener('click', analisar);
+elCampo.addEventListener('keydown', function (ev) {
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+    ev.preventDefault();
+    if (elCampo.value.trim() !== '') analisar();
+  }
+});
+elCampo.addEventListener('input', function () {
+  if (!elErro.hidden) limparErro();
+  atualizarRealce();
+});
+var exemplos = document.querySelectorAll('[data-exemplo]');
+for (var i = 0; i < exemplos.length; i++) {
+  exemplos[i].addEventListener('click', function (ev) {
+    if (ocupado) return;
+    elCampo.value = ev.currentTarget.getAttribute('data-exemplo');
+    limparErro();
+    atualizarRealce();
+    analisar();
+  });
+}
+window.addEventListener('resize', ajustarAltura);
+atualizarRealce();
+})();
+</script>
+</body>
+</html>

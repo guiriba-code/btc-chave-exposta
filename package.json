@@ -1,0 +1,16 @@
+{
+  "name": "btc-quantum",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verificador de exposição de endereços de Bitcoin e calculadora de custo de ataque",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "render-check": "node scripts/render-check.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

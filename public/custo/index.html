@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quanto custa quebrar uma chave do Bitcoin?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181b'/%3E%3Cpath d='M16 23V9m-6 6 6-6 6 6' fill='none' stroke='%23fafafa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Calculadora do custo de quebrar uma chave de curva elíptica do Bitcoin em diferentes cenários: hoje, o boato do ataque 2^(n/3) e um computador quântico.">
+<script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.colorScheme=t}catch(e){}</script>
+<style>
+/* Tema compartilhado das duas páginas, tirado da referência highlight-input.vercel.app:
+   paleta zinc, Inter, campo central com borda fina e botão redondo, chips em pílula, cartão com linhas finas. */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("/assets/inter.woff2") format("woff2")}
+:root{color-scheme:light dark;
+--page:#fafafa;--surface:#fff;--bubble:#f4f4f5;--text:#18181b;--text-muted:#71717a;--line:#e4e4e7;--line-focus:#71717a;
+--send:#18181b;--send-hover:#3f3f46;--send-ink:#fff;--send-disabled:#f4f4f5;--send-disabled-ink:#a1a1aa;
+--topic-fill:#facc154d;--topic-line:#ca8a04;--accent:#4f46e5;--up:#15803d;--down:#dc2626;--warn:#a16207;
+--btc:#f7931a;--serie-gpu:#257de0;--serie-asic:#f47230;
+--ring:rgba(24,24,27,.06);--radius:12px;--radius-s:6px;--col:596px;--col-wide:760px;
+--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+--ease-out:cubic-bezier(.22,1,.36,1)}
+@media (prefers-color-scheme:dark){:root:not([data-color-scheme="light"]){
+--page:#0c0c0e;--surface:#18181b;--bubble:#27272a;--text:#fafafa;--text-muted:#a1a1aa;--line:#2e2e33;--line-focus:#a1a1aa;
+--send:#fafafa;--send-hover:#d4d4d8;--send-ink:#18181b;--send-disabled:#27272a;--send-disabled-ink:#71717a;
+--topic-fill:#facc1533;--topic-line:#eab308;--accent:#a5b4fc;--up:#4ade80;--down:#f87171;--warn:#facc15;
+--serie-gpu:#338ced;--serie-asic:#e76624;--ring:rgba(250,250,250,.06)}}
+:root[data-color-scheme="dark"]{color-scheme:dark;
+--page:#0c0c0e;--surface:#18181b;--bubble:#27272a;--text:#fafafa;--text-muted:#a1a1aa;--line:#2e2e33;--line-focus:#a1a1aa;
+--send:#fafafa;--send-hover:#d4d4d8;--send-ink:#18181b;--send-disabled:#27272a;--send-disabled-ink:#71717a;
+--topic-fill:#facc1533;--topic-line:#eab308;--accent:#a5b4fc;--up:#4ade80;--down:#f87171;--warn:#facc15;
+--serie-gpu:#338ced;--serie-asic:#e76624;--ring:rgba(250,250,250,.06)}
+:root[data-color-scheme="light"]{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:400 16px/24px var(--sans);font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--line-focus);outline-offset:2px;border-radius:4px}
+sup{font-size:.7em;line-height:0}
+.num{font-variant-numeric:tabular-nums}.muted{color:var(--text-muted)}.small{font-size:13px;line-height:19.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* barra do topo: navegação à esquerda, tema à direita */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 16px 0;font-size:13px;line-height:19.5px;font-weight:500}
+.topbar nav{display:flex;gap:4px}
+.topbar nav a{text-decoration:none;color:var(--text-muted);padding:6px 10px;border-radius:999px;white-space:nowrap}
+@media (max-width:400px){.topbar{padding:12px 10px 0}.topbar nav a{padding:6px 8px}}
+.topbar nav a[aria-current="page"]{color:var(--text);background:var(--bubble)}
+.topbar nav a:hover{color:var(--text)}
+.theme{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.theme button{width:28px;height:26px;display:grid;place-items:center;border:0;border-radius:7px;background:transparent;color:var(--text-muted);cursor:pointer}
+.theme button[aria-pressed="true"]{background:var(--bubble);color:var(--text)}
+.theme svg{width:15px;height:15px}
+
+/* campo central */
+.composer{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line-focus);border-radius:var(--radius);box-shadow:0 0 0 3px var(--ring),0 0 32px rgba(0,0,0,.08);min-height:58px;padding:0 12px 0 16px}
+.composer input,.composer textarea{flex:1;min-width:0;font:inherit;color:var(--text);background:transparent;border:0;outline:0;padding:16px 0;resize:none}
+.composer ::placeholder{color:var(--text-muted)}
+.send{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:999px;background:var(--send);color:var(--send-ink);cursor:pointer;transition:background .15s var(--ease-out)}
+.send:hover{background:var(--send-hover)}
+.send:disabled{background:var(--send-disabled);color:var(--send-disabled-ink);cursor:default}
+.send svg{width:16px;height:16px}
+
+/* chips em pílula e etiquetas */
+.chip{display:inline-flex;align-items:center;gap:8px;font:500 13px/19.5px var(--sans);color:var(--text-muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;text-decoration:none}
+.chip:hover,.chip[aria-pressed="true"]{color:var(--text);border-color:var(--line-focus)}
+.chip[aria-pressed="true"]{background:var(--bubble)}
+.tag{display:inline-block;font:500 11px/16px var(--sans);padding:1px 6px;border-radius:var(--radius-s);background:var(--bubble);color:var(--text-muted)}
+.tag.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
+.tag.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.tag.down{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+.pill{display:inline-block;font-weight:500;line-height:20px;padding:1px 6px;border-radius:var(--radius-s);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.pill.topic{color:inherit;background:var(--topic-fill);box-shadow:inset 0 -1.5px 0 var(--topic-line);border-radius:3px}
+kbd{font:500 12px/16px var(--mono);padding:1px 5px;border-radius:5px;background:var(--bubble);color:var(--text-muted)}
+
+/* cartão de resposta */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h2,.card h3{margin:0}
+.eyebrow{font:500 12px/16px var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);margin:0 0 8px}
+.rows{list-style:none;margin:0;padding:0}
+.rows>li{padding:9px 0;border-top:1px solid var(--line)}
+.rows>li:first-child{border-top:0}
+
+main,footer{max-width:640px;margin:0 auto;padding:0 16px}
+h2{font-size:16px;line-height:24px;font-weight:600;margin:0 0 4px}
+p{margin:0 0 12px}
+.bloco{margin:22px 0 0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <nav aria-label="Ferramentas"><a href="/">Verificar endereço</a><a href="/custo/" aria-current="page">Custo de ataque</a></nav>
+  <div class="theme" role="group" aria-label="Tema">
+    <button type="button" data-tema="system" aria-label="Tema do sistema" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+    <button type="button" data-tema="light" aria-label="Tema claro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button type="button" data-tema="dark" aria-label="Tema escuro" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+  </div>
+</header>
+
+<main>
+<style>
+.pergunta{margin-top:clamp(28px,9vh,84px)}
+.pergunta h1{font:inherit;margin:0;padding:16px 0;flex:1;min-width:0}
+.cenarios{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 0}
+.regua{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:16px 0 0}
+.regua input[type=range]{width:100%;accent-color:var(--text)}
+.regua output{font:500 13px/19.5px var(--mono);min-width:5ch;text-align:right}
+.nota{text-align:center;max-width:520px;margin:14px auto 0}
+</style>
+<div class="composer pergunta"><h1 id="pergunta"></h1></div>
+<div role="group" aria-label="Cenário" class="cenarios" id="cenarios">
+  <button type="button" class="chip" data-c="hoje" aria-pressed="false"><span>Hoje, com o melhor ataque público</span> <span class="tag up">Fato</span></button>
+  <button type="button" class="chip" data-c="boato" aria-pressed="true"><span>O boato do ataque 2<sup>n/3</sup></span> <span class="tag warn">Boato</span></button>
+  <button type="button" class="chip" data-c="quantico" aria-pressed="false"><span>Com um computador quântico</span> <span class="tag">Hipótese</span></button>
+  <button type="button" class="chip" data-c="livre" aria-pressed="false">Outro nível de segurança</button>
+</div>
+<div class="regua" id="regua">
+  <label for="bits" class="small muted">Bits de segurança</label>
+  <input type="range" id="bits" min="60" max="128" step="1" value="85">
+  <output for="bits" id="bitsOut" class="num"></output>
+</div>
+<p class="small muted nota" id="notaCenario"></p>
+
+<style>
+.resposta{margin-top:22px}
+.linhas>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline}
+.linhas .q{font-weight:500}
+.linhas .v{font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.linhas .d{grid-column:1/-1;color:var(--text-muted);font-size:13px;line-height:19.5px}
+.linhas i.ch{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:1px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px}
+.cab .eyebrow{margin:0}
+.resposta .texto{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.resposta .texto p:last-child{margin-bottom:0}
+@media (max-width:480px){.linhas>li{grid-template-columns:1fr}.linhas .v{text-align:left;white-space:normal}}
+</style>
+<div class="card resposta" id="resposta" aria-live="polite"></div>
+
+<style>
+.graf{position:relative;margin:10px 0 0}
+.graf svg{display:block;width:100%;height:auto;overflow:visible}
+.graf text{font:12px var(--sans);fill:var(--text-muted)}
+.graf .rot{fill:var(--text);font-weight:600}
+.dica{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:18px;box-shadow:0 4px 14px rgba(0,0,0,.14);white-space:nowrap;display:none;z-index:2}
+.legenda{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;line-height:19.5px;color:var(--text-muted);margin:10px 0 0}
+.legenda i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px}
+.legenda i.tr{height:0;border-top:2px dashed var(--text);border-radius:0;vertical-align:middle}
+table{border-collapse:collapse;width:100%;font-size:13px;line-height:19.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-weight:500;color:var(--text-muted)}
+details{margin:10px 0 0}summary{cursor:pointer;font-weight:500;font-size:13px;line-height:19.5px;padding:4px 0;color:var(--text-muted)}
+summary:hover{color:var(--text)}
+.rolagem{overflow-x:auto}
+</style>
+<section class="card bloco" id="sec-grafico">
+  <p class="eyebrow">Custo por chave conforme a segurança cai</p>
+  <h2>Cada bit perdido corta o custo pela metade</h2>
+  <p class="small muted">A escala é logarítmica: cada marca vale mil vezes a anterior.</p>
+  <div class="graf" id="graf"><div class="dica" id="dica"></div></div>
+  <div class="legenda">
+    <span><i style="background:var(--serie-gpu)"></i>GPUs alugadas</span>
+    <span><i style="background:var(--serie-asic);opacity:.55"></i>ASICs, só eletricidade (faixa)</span>
+    <span><i class="tr"></i>O que o alvo guarda</span>
+  </div>
+  <details><summary>Ver os números em tabela</summary><div class="rolagem"><table id="tabela"></table></div></details>
+</section>
+
+<style>
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 16px;margin:12px 0 4px}
+.campo label{display:block;font-size:13px;line-height:19.5px;font-weight:500;margin-bottom:4px}
+.campo .cx{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--page);overflow:hidden}
+.campo .cx:focus-within{border-color:var(--line-focus);box-shadow:0 0 0 3px var(--ring)}
+.campo input,.campo select{font:inherit;font-size:14px;color:var(--text);background:transparent;border:0;padding:7px 10px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.campo select option{background:var(--surface);color:var(--text)}
+.campo input:focus,.campo select:focus{outline:none}
+.campo .un{padding:0 10px;color:var(--text-muted);font-size:13px;white-space:nowrap}
+.campo .un:first-child{padding-right:0}
+.campo small{display:block;color:var(--text-muted);font-size:12px;line-height:17px;margin-top:4px}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 0}
+</style>
+<section class="card bloco" id="sec-alvo">
+  <p class="eyebrow">O alvo</p>
+  <p class="small muted">Um ataque só compensa se a chave quebrada guardar mais do que ele custa. Só chaves públicas já expostas podem ser atacadas.</p>
+  <div class="campos">
+    <div class="campo" style="grid-column:1/-1"><label for="alvo">Chave atacada</label><div class="cx"><select id="alvo"></select></div><small id="alvoNota"></small></div>
+    <div class="campo"><label for="alvoBTC">Saldo da chave</label><div class="cx"><input id="alvoBTC" inputmode="decimal"><span class="un">BTC</span></div></div>
+    <div class="campo"><label for="preco">Preço do bitcoin</label><div class="cx"><span class="un">US$</span><input id="preco" inputmode="decimal"></div><small id="precoNota"></small></div>
+    <div class="campo"><label for="queda">Queda do preço após o roubo</label><div class="cx"><input id="queda" inputmode="decimal"><span class="un">%</span></div><small>Um roubo desses derrubaria o preço antes de o atacante vender. O tweet não estima quanto.</small></div>
+    <div class="campo"><label for="kchaves">Chaves a quebrar</label><div class="cx"><input id="kchaves" inputmode="numeric"><span class="un">chave(s)</span></div><small>Num multisig 2-de-3, são 2. O custo multiplica.</small></div>
+  </div>
+</section>
+
+<section class="card bloco" id="sec-premissas">
+  <p class="eyebrow">Premissas</p>
+  <p class="small muted">Cada número abaixo muda o resultado. Os valores iniciais são os do tweet, salvo indicação.</p>
+  <details open><summary>GPUs alugadas</summary>
+    <div class="campos">
+      <div class="campo"><label for="gpuOps">Operações de curva por GPU</label><div class="cx"><input id="gpuOps" inputmode="decimal"><span class="un">bi/s</span></div><small id="gpuOpsNota"></small></div>
+      <div class="campo"><label for="gpuUsd">Aluguel por GPU</label><div class="cx"><span class="un">US$</span><input id="gpuUsd" inputmode="decimal"><span class="un">/hora</span></div><small id="gpuUsdNota"></small></div>
+      <div class="campo"><label for="nGPUs">GPUs trabalhando juntas</label><div class="cx"><input id="nGPUs" inputmode="decimal"><span class="un">milhões</span></div><small>Não muda o custo, só o prazo.</small></div>
+    </div>
+  </details>
+  <details open><summary>ASICs dedicados</summary>
+    <div class="campos">
+      <div class="campo"><label for="fMin">Uma operação de curva equivale a</label><div class="cx"><input id="fMin" inputmode="decimal" aria-label="mínimo de hashes por operação de curva"><span class="un">a</span><input id="fMax" inputmode="decimal" aria-label="máximo de hashes por operação de curva"><span class="un">hashes</span></div><small id="fNota"></small></div>
+      <div class="campo"><label for="hashrate">Poder da rede de mineração</label><div class="cx"><input id="hashrate" inputmode="decimal"><span class="un">EH/s</span></div><small id="hashrateNota"></small></div>
+      <div class="campo"><label for="jth">Consumo das máquinas</label><div class="cx"><input id="jth" inputmode="decimal"><span class="un">J/TH</span></div><small id="jthNota"></small></div>
+      <div class="campo"><label for="kwh">Eletricidade</label><div class="cx"><span class="un">US$</span><input id="kwh" inputmode="decimal"><span class="un">/kWh</span></div><small id="kwhNota"></small></div>
+      <div class="campo"><label for="frac">Frota do atacante</label><div class="cx"><input id="frac" inputmode="decimal"><span class="un">% da rede</span></div><small>Muda o prazo e o custo dos chips, não a conta de luz.</small></div>
+      <div class="campo"><label for="usdth">Preço do hardware</label><div class="cx"><span class="un">US$</span><input id="usdth" inputmode="decimal"><span class="un">/TH</span></div><small id="usdthNota"></small></div>
+    </div>
+  </details>
+  <details id="premQ"><summary>Computador quântico</summary>
+    <div class="campos">
+      <div class="campo" style="grid-column:1/-1"><label for="qEst">Estimativa de recursos</label><div class="cx"><select id="qEst"></select></div><small id="qEstNota"></small></div>
+      <div class="campo"><label for="qFis">Qubits físicos</label><div class="cx"><input id="qFis" inputmode="decimal"><span class="un">mil</span></div></div>
+      <div class="campo"><label for="qHoras">Tempo por chave</label><div class="cx"><input id="qHoras" inputmode="decimal"><span class="un">horas</span></div></div>
+      <div class="campo"><label for="qUsd">Custo por qubit físico</label><div class="cx"><span class="un">US$</span><input id="qUsd" inputmode="decimal"></div><small id="qUsdNota"></small></div>
+      <div class="campo"><label for="qVida">Vida útil da máquina</label><div class="cx"><input id="qVida" inputmode="decimal"><span class="un">anos</span></div></div>
+      <div class="campo"><label for="qDisp">Tempo em operação</label><div class="cx"><input id="qDisp" inputmode="decimal"><span class="un">%</span></div></div>
+      <div class="campo"><label for="qMW">Potência</label><div class="cx"><input id="qMW" inputmode="decimal"><span class="un">MW</span></div><small id="qMWNota"></small></div>
+    </div>
+  </details>
+  <div class="acoes">
+    <button type="button" class="chip" id="restaurar">Voltar aos números do tweet</button>
+    <button type="button" class="chip" id="medido">Usar dados de 5/12/2026</button>
+    <button type="button" class="chip" id="aoVivo">Usar preço e hashrate de agora</button>
+    <span class="small muted" id="aoVivoMsg" role="status"></span>
+  </div>
+</section>
+
+<style>
+.fatos>li{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline;font-size:14px;line-height:21px}
+.fatos .tag{min-width:5.2em;text-align:center}
+.prosa{font-size:14px;line-height:22px}
+.prosa p{max-width:66ch}
+.fontes{padding-left:1.1em;margin:0;font-size:13px;line-height:19.5px}.fontes li{margin:0 0 6px}
+</style>
+<section class="card bloco" id="sec-fatos">
+  <p class="eyebrow">O que é fato e o que é boato</p>
+  <ul class="rows fatos" id="fatos"></ul>
+</section>
+
+<section class="card bloco prosa" id="sec-metodo">
+  <p class="eyebrow">Como a conta é feita</p>
+  <p>Um ataque com <em>b</em> bits de segurança faz 2<sup><em>b</em></sup> operações de curva. Como no tweet, cada passo do ataque conta como uma operação só. Isso favorece o atacante: um ataque real provavelmente gasta mais por passo.</p>
+  <p><strong>GPUs.</strong> 2<sup><em>b</em></sup> dividido pelas operações por segundo de uma GPU dá as horas de GPU. Multiplicado pelo aluguel, dá o custo. Usar mais GPUs encurta o prazo e não muda o custo.</p>
+  <p><strong>ASICs.</strong> A rede de mineração é o único exemplo real de milhões de chips repetindo a mesma operação. A conta converte cada operação de curva em hashes equivalentes e aplica o consumo e o preço da eletricidade dos mineradores. O prazo supõe uma frota com a fração da rede que você definir. O custo dos chips usa o preço de mercado de máquinas de mineração como aproximação, e não inclui projetar o chip nem conseguir capacidade de fábrica.</p>
+  <p id="metodoQ"><strong>Quântico.</strong> O custo é a máquina: qubits físicos vezes o custo por qubit. O custo por chave divide a máquina pelas chaves que ela quebra na vida útil e soma a energia de cada execução. Todas as tecnologias usam o mesmo custo por qubit, o que é uma simplificação grande.</p>
+  <p><strong>Limites.</strong> O modelo ignora memória, comunicação entre chips, falhas e o tempo de preparação. Também trata cada chave como um ataque separado. No ataque público de hoje, quebrar muitas chaves juntas sai mais barato por chave; no ataque do boato, ninguém sabe. São ordens de grandeza, não orçamentos.</p>
+  <p class="eyebrow" style="margin-top:18px">Fontes</p>
+  <ul class="fontes" id="fontes"></ul>
+</section>
+</main>
+
+<footer>
+  <p class="small muted" style="text-align:center;margin:22px auto 48px;max-width:520px">Esta página estima custos a partir de premissas públicas. Ela não afirma que alguma quebra da curva do Bitcoin exista, e não é recomendação de investimento.</p>
+</footer>
+
+<script>
+/* Modelo de custo de ataque a uma chave de curva elíptica.
+   Funções puras: a página (public/custo/index.html) recebe este arquivo embutido pelo build-custo.mjs.
+   Convenção: "bits" = bits de segurança, ou seja, o ataque faz 2^bits operações de curva. */
+
+const HORAS_ANO = 8766;            // 365,25 dias
+const IDADE_UNIVERSO_ANOS = 1.38e10;
+
+/* Bits de segurança de uma curva de n bits sob um ataque de custo 2^(n/divisor).
+   divisor 2 = Pollard rho (melhor ataque público hoje); divisor 3 = o boato de dezembro de 2026. */
+function bitsDeSeguranca(nCurva, divisor) {
+  return nCurva / divisor;
+}
+
+/* GPUs alugadas. O custo não depende de quantas GPUs: mais GPUs só encurtam o prazo. */
+function custoGPU({ bits, opsPorSeg, usdPorHora, nGPUs }) {
+  const gpuHoras = Math.pow(2, bits) / opsPorSeg / 3600;
+  return {
+    gpuHoras,
+    custo: gpuHoras * usdPorHora,
+    anos: gpuHoras / nGPUs / HORAS_ANO,
+  };
+}
+
+/* ASICs, medidos contra a rede de mineração do Bitcoin (o único exemplo real de milhões de chips
+   repetindo uma operação). Uma operação de curva vale `fator` hashes em energia e tempo.
+   - eletricidade: não depende do tamanho da frota;
+   - prazo e hardware: dependem de `fracRede` (frota do atacante como fração da rede inteira). */
+function custoASIC({ bits, fator, hashrateEHs, jPorTH, usdPorKWh, fracRede, usdPorTH }) {
+  const hashesEquivalentes = Math.pow(2, bits) * fator;
+  const kWh = hashesEquivalentes * (jPorTH / 1e12) / 3.6e6;
+  const taxa = hashrateEHs * 1e18 * fracRede;                 // hashes equivalentes por segundo
+  const segundos = hashesEquivalentes / taxa;
+  return {
+    kWh,
+    eletricidade: kWh * usdPorKWh,
+    anos: segundos / 3600 / HORAS_ANO,
+    dias: segundos / 86400,
+    potenciaGW: hashrateEHs * 1e6 * fracRede * jPorTH / 1e9,  // EH/s → TH/s (×1e6) × J/TH = W
+    hardware: hashrateEHs * 1e6 * fracRede * usdPorTH,
+  };
+}
+
+/* Computador quântico rodando Shor. O custo é quase todo a máquina; cada chave a mais sai barata. */
+function custoQuantico({ qubitsFisicos, usdPorQubit, horasPorChave, vidaUtilAnos, disponibilidade, potenciaMW, usdPorKWh }) {
+  const maquina = qubitsFisicos * usdPorQubit;
+  const chavesPorAno = HORAS_ANO * disponibilidade / horasPorChave;
+  const energiaPorChave = potenciaMW * 1000 * horasPorChave * usdPorKWh;
+  return {
+    maquina,
+    chavesPorAno,
+    energiaPorChave,
+    amortizadoPorChave: maquina / (vidaUtilAnos * chavesPorAno) + energiaPorChave,
+  };
+}
+
+/* O que o atacante leva: saldo × preço, com desconto pela queda de preço quando o roubo aparece.
+   Num multisig k-de-n é preciso quebrar k chaves, então o custo por alvo é k × o custo por chave. */
+function premio({ btc, precoUSD, queda }) {
+  return btc * precoUSD * (1 - queda);
+}
+
+function saldoDeEquilibrio({ custo, precoUSD, queda }) {
+  return custo / (precoUSD * (1 - queda));
+}
+
+/* ---------- formatação pt-BR ---------- */
+
+const UNIDADES = [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi'], [1e3, 'mil']];
+
+function casas(v) { return v >= 100 ? 0 : v >= 10 ? (Number.isInteger(+v.toFixed(1)) ? 0 : 1) : 1; }
+
+function ptNum(v, d) {
+  return v.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: d });
+}
+
+/* 860e9 → "860 bi"; 1.5e9 → "1,5 bi"; 7.6e24 → "7,6 × 10^24" (o chamador troca ^ por <sup>). */
+function numCurto(v) {
+  if (!isFinite(v)) return '∞';
+  if (v < 0) return '−' + numCurto(-v);
+  if (v >= 1e15) {
+    let e = Math.floor(Math.log10(v));
+    let m = v / Math.pow(10, e);
+    if (+m.toFixed(1) >= 10) { m /= 10; e += 1; }
+    return ptNum(m, 1) + ' × 10^' + e;
+  }
+  for (const [lim, nome] of UNIDADES) {
+    if (v >= lim * 0.9995) { const x = v / lim; return ptNum(x, casas(x)) + ' ' + nome; }
+  }
+  if (v >= 1) return ptNum(v, casas(v));
+  if (v === 0) return '0';
+  return ptNum(v, 2);
+}
+
+function usd(v) { return 'US$ ' + numCurto(v); }
+
+function tempo(anos) {
+  if (!isFinite(anos)) return 'nunca';
+  const horas = anos * HORAS_ANO;
+  if (horas < 1) return ptNum(Math.max(1, Math.round(horas * 60)), 0) + ' min';
+  if (horas < 48) return ptNum(horas, horas < 10 ? 1 : 0) + ' horas';
+  const dias = horas / 24;
+  if (dias < 60) return ptNum(dias, 0) + ' dias';
+  if (anos < 2) return ptNum(dias / 30.44, 0) + ' meses';
+  if (anos < IDADE_UNIVERSO_ANOS) return numCurto(anos) + ' anos';
+  return numCurto(anos / IDADE_UNIVERSO_ANOS) + ' vezes a idade do universo';
+}
+
+/* "78 vezes" / "1,4 vez" / "14%" — razão custo ÷ prêmio em linguagem direta. */
+function razao(r) {
+  if (!isFinite(r)) return '∞';
+  if (r >= 10) return numCurto(Math.round(r)) + ' vezes';
+  if (r >= 2) return ptNum(r, 1) + ' vezes';
+  if (r >= 1) return ptNum(r, 1) + (+r.toFixed(1) < 2 ? ' vez' : ' vezes');
+  return ptNum(r * 100, r < 0.1 ? 1 : 0) + '%';
+}
+
+
+/* Dados e textos da calculadora. Cada número tem a fonte em NOTAS_CAMPOS ou FONTES.
+   PADRAO reproduz o tweet de Charles Guillemet de 5/12/2026, salvo onde a nota diz o contrário.
+   Levantamento completo, com ressalvas: research/custo-ataque.md */
+const PADRAO = {
+  cenario: 'boato',
+  bits: 85,
+  gpu: { opsPorSeg: 5e9, usdPorHora: 0.40, nGPUs: 1e6 },
+  asic: { fatorMin: 100, fatorMax: 1000, hashrateEHs: 895, jPorTH: 17, usdPorKWh: 0.082, fracRede: 1, usdPorTH: 18 },
+  q: { qubitsFisicos: 500e3, usdPorQubit: 1000, horasPorChave: 0.38, vidaUtilAnos: 5, disponibilidade: 0.5, potenciaMW: 3 },
+  qEstId: 'google',
+  alvoId: 'binance', alvoBTC: 248597.59, k: 1,
+  precoUSD: 44250, queda: 0,
+};
+
+/* Valores medidos em 5/12/2026, para o botão "Usar dados de 5/12". */
+const MEDIDO = { precoUSD: 43178, hashrateEHs: 970, jPorTH: 17, usdPorKWh: 0.05 };
+
+/* Saldos: mempool.space em 5/12/2026. Tipo de script e chaves: consulta on-chain (Dune 9251769). */
+const ALVOS = [
+  { id: 'binance', nome: 'Maior endereço do Bitcoin: carteira fria da Binance, chave única', frase: 'o maior endereço do Bitcoin, uma carteira fria da Binance', btc: 248597.59, k: 1,
+    nota: 'É o alvo do tweet. A chave pública já apareceu na blockchain e o endereço usa uma chave só (P2SH-P2WPKH), não multisig.' },
+  { id: 'bitfinex', nome: 'Carteira fria da Bitfinex: multisig 3-de-5', frase: 'uma carteira fria da Bitfinex, protegida por multisig 3-de-5', btc: 157010.08, k: 3,
+    nota: 'O script já foi revelado. Para gastar, o atacante precisa quebrar 3 das 5 chaves.' },
+  { id: 'robinhood', nome: 'Endereço de 140 mil BTC atribuído à Robinhood, chave única', frase: 'um endereço de chave única atribuído à Robinhood', btc: 140849.99, k: 1,
+    nota: 'SegWit nativo (P2WPKH) que já gastou, então a chave está exposta. A atribuição à Robinhood vem de exploradores de blocos.' },
+  { id: 'satoshi', nome: 'Um bloco minerado em 2009: 50 BTC pagos direto a uma chave pública', frase: 'uma das saídas de 50 BTC mineradas em 2009, pagas direto a uma chave pública', btc: 50, k: 1,
+    nota: 'O cerca de 1,1 milhão de BTC atribuído a Satoshi está em umas 22 mil saídas desse tipo. Cada uma é uma chave e um ataque separado.' },
+  { id: 'livre', nome: 'Outro saldo', frase: 'a chave escolhida', btc: null, nota: 'Digite o saldo e o número de chaves nos campos abaixo.' },
+];
+
+/* Estimativas de ataque completo com Shor. Potência: 6 W por qubit físico (RAND 2023, citado em postquantum.com). */
+const DEMO = 'A maior demonstração até hoje tem 48 qubits lógicos; o ataque pede cerca de 1.200.';
+const QUANTICO = [
+  { id: 'google', nome: 'Google Quantum AI, março de 2026: menos de 500 mil qubits, cerca de 20 min', qubitsFisicos: 500e3, horasPorChave: 0.38, potenciaMW: 3,
+    frase: 'A estimativa do Google Quantum AI, de março de 2026, pede menos de 500 mil qubits físicos supercondutores e de 18 a 23 minutos por chave. ' + DEMO,
+    nota: 'Até 1.200 qubits lógicos e 90 milhões de portas Toffoli, com taxa de erro de 0,1%.' },
+  { id: 'alicebob', nome: 'Alice & Bob, outubro de 2026: 30 mil qubits de gato, 1 hora', qubitsFisicos: 30e3, horasPorChave: 1, potenciaMW: 0.18,
+    frase: 'A estimativa da Alice & Bob, de outubro de 2026, pede até 30 mil qubits de gato e cerca de 1 hora por chave, num hardware que ainda não existe: a maior máquina da empresa tem 18 desses qubits. ' + DEMO,
+    nota: 'Supõe qubits de gato praticamente sem erros de bit-flip. Aplicar o mesmo custo por qubit de outras tecnologias é uma simplificação.' },
+  { id: 'ionq', nome: 'IonQ, setembro de 2026: 19,4 mil íons, 26 dias', qubitsFisicos: 19397, horasPorChave: 617, potenciaMW: 0.12,
+    frase: 'A estimativa da IonQ, de setembro de 2026, pede 19.397 íons e 25,7 dias por tentativa, com cerca de 63% de chance de sucesso em cada uma. ' + DEMO,
+    nota: 'Poucos qubits, mas lento: a máquina quebra uma dúzia de chaves por ano.' },
+  { id: 'litinski', nome: 'Litinski, 2023: 6,9 milhões de qubits fotônicos, 10 min', qubitsFisicos: 6.9e6, horasPorChave: 0.167, potenciaMW: 41,
+    frase: 'A estimativa de Litinski, de 2023, pede cerca de 6,9 milhões de qubits fotônicos e 10 minutos por chave. ' + DEMO,
+    nota: 'Mostra quanto as estimativas caíram em três anos.' },
+  { id: 'webber', nome: 'Webber e outros, 2022: 317 milhões de qubits, 1 hora', qubitsFisicos: 317e6, horasPorChave: 1, potenciaMW: 1902,
+    frase: 'A estimativa de Webber e colegas, de 2022, pedia 317 milhões de qubits físicos para quebrar uma chave em 1 hora. ' + DEMO,
+    nota: 'Referência antiga, 600 vezes acima da estimativa do Google de 2026.' },
+];
+
+const NOTAS_CAMPOS = {
+  precoNota: 'US$ 44.250 é o preço implícito no tweet. Na manhã de 5/12/2026 o bitcoin estava perto de US$ 43.178 (CoinGecko).',
+  gpuOpsNota: 'Tweet: cerca de 5 bi/s. O RCKangaroo declara 14,5 bi/s numa RTX 4090 e 19,3 bi/s numa RTX 5090. Um paper de outubro de 2026 mediu 1,6 bi/s na curva P-256.',
+  gpuUsdNota: 'Implícito no tweet. Uma RTX 5090 saía por US$ 0,69/h na RunPod em 5/12/2026. Não existem tantas GPUs para alugar a esse preço.',
+  fNota: 'Tweet: de 100 a 1.000. É premissa, não medição: ninguém publicou um ASIC para esse cálculo. A faixa defensável vai de 10 a 2.000, e é o número que mais mexe no resultado.',
+  hashrateNota: 'Implícito no tweet (2<sup>85</sup> hashes em meio dia). Em 5/12/2026 a rede estava em cerca de 970 EH/s (mempool.space).',
+  jthNota: 'Média estimada da frota em outubro de 2026 (cerca de 16 GW para 940 EH/s). As melhores máquinas chegam a 9,5 J/TH.',
+  kwhNota: 'É o valor que fecha os US$ 15 mi do tweet. A mediana dos mineradores é US$ 0,045 (Cambridge, 2025), o que daria uns US$ 8 mi.',
+  usdthNota: 'Não está no tweet. Máquinas novas custavam US$ 18,28/TH em 15/11/2026 (índice da Luxor).',
+  qUsdNota: 'Chute informado: uma máquina de 1 milhão de qubits é estimada entre US$ 500 mi e 1 bi. Hoje, um sistema de 127 qubits sai por mais de US$ 10 mi, ou uns US$ 79 mil por qubit.',
+  qMWNota: 'Cerca de 6 W por qubit físico (RAND, 2023).',
+};
+
+const FATOS = [
+  { tipo: 'Fato', cor: 'up', texto: 'Em 1/12/2026, a NSA mandou os sistemas de segurança nacional dos EUA acelerarem a migração para criptografia pós-quântica e deixou fora da lista aprovada as curvas elípticas menores que a P-384. O texto não cita o Bitcoin nem a curva dele, a secp256k1.' },
+  { tipo: 'Fato', cor: 'up', texto: 'Ninguém publicou paper, algoritmo ou demonstração de um ataque novo. O melhor ataque público contra uma curva de 256 bits continua custando cerca de 2<sup>128</sup> operações.' },
+  { tipo: 'Fato', cor: 'up', texto: 'Um ataque de custo 2<sup>n/3</sup> existe desde 2013 (Bernstein e Lange), mas exige uma pré-computação de 2<sup>170</sup> operações e uma tabela com cerca de 2<sup>85</sup> entradas. Por isso nunca foi ameaça.' },
+  { tipo: 'Boato', cor: 'warn', texto: 'Uma IA teria achado uma versão desse ataque sem a pré-computação. A ideia é uma inferência: combina com a NSA manter a P-384 e retoma uma especulação de Koblitz e Menezes, de 2015. Quem a levantou não apresentou detalhe técnico.' },
+  { tipo: 'Negado', cor: 'down', texto: 'Uma prova de P=BQP, que permitiria a um computador comum fazer o que um quântico faz. O boato veio de uma única fonte, sem evidência, e pesquisadores da OpenAI o negaram.' },
+  { tipo: 'Hipótese', cor: '', texto: 'Um computador quântico capaz de rodar o algoritmo de Shor contra uma curva de 256 bits. As estimativas do que ele precisa caem todo ano, mas a máquina não existe: a maior demonstração tem 48 qubits lógicos, contra cerca de 1.200 necessários.' },
+  { tipo: 'Fato', cor: 'up', texto: 'Entre 6 e 7 milhões de BTC, perto de um terço da oferta, estão em endereços com a chave pública já exposta. Só esses podem ser atacados por quem quebrar a curva.' },
+];
+
+const FONTES = [
+  { titulo: 'Charles Guillemet, post de 5/12/2026', url: 'https://x.com/p3b7_/status/2129152247799947571', nota: 'A conta que esta página reproduz' },
+  { titulo: 'NSA, "Immediate Actions to Push Toward Post-Quantum" (1/12/2026)', url: 'https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF' },
+  { titulo: 'Bernstein e Lange, "Non-uniform cracks in the concrete" (2013)', url: 'https://cr.yp.to/nonuniform/nonuniform-20130914.pdf', nota: 'O ataque 2^(n/3) com pré-computação' },
+  { titulo: 'Koblitz e Menezes, "A riddle wrapped in an enigma" (2015)', url: 'https://eprint.iacr.org/2015/1018', nota: 'A especulação sobre a NSA e a P-384' },
+  { titulo: 'Filippo Valsorda, leitura do alerta da NSA (2/12/2026)', url: 'https://words.filippo.io/nsa-advisory/' },
+  { titulo: 'Bernstein, "Break a dozen secret keys, get a million more for free" (2015)', url: 'https://blog.cr.yp.to/20151120-batchattacks.html', nota: 'Por que atacar muitas chaves de uma vez sai mais barato por chave' },
+  { titulo: 'RCKangaroo', url: 'https://github.com/RetiredC/RCKangaroo', nota: 'Velocidade de GPU em operações na secp256k1, declarada pelo autor' },
+  { titulo: 'Buran e Nguyen, ePrint 2026/2469', url: 'https://eprint.iacr.org/2026/2469', nota: 'Velocidade de GPU medida na curva P-256' },
+  { titulo: 'RunPod, preço da RTX 5090', url: 'https://www.runpod.io/gpu-models/rtx-5090' },
+  { titulo: 'mempool.space, hashrate da rede', url: 'https://mempool.space/graphs/mining/hashrate-difficulty' },
+  { titulo: 'Índice de preço de ASICs da Luxor, via Simple Mining', url: 'https://www.simplemining.io/asic-price-index' },
+  { titulo: 'Google Quantum AI, arXiv 2603.28846 (2026)', url: 'https://arxiv.org/abs/2603.28846', nota: 'Recursos quânticos para quebrar a secp256k1 e BTC exposto' },
+  { titulo: 'Alice & Bob, ePrint 2026/2665', url: 'https://eprint.iacr.org/2026/2665' },
+  { titulo: 'IonQ, ePrint 2026/1916', url: 'https://eprint.iacr.org/2026/1916' },
+  { titulo: 'Litinski, arXiv 2306.08585 (2023)', url: 'https://arxiv.org/abs/2306.08585' },
+  { titulo: 'Webber e outros, arXiv 2108.12371 (2022)', url: 'https://arxiv.org/abs/2108.12371' },
+  { titulo: 'ECDSA.fail, placar de estimativas quânticas', url: 'https://quantum.starkware.co/research/ecdsa-resource-estimates' },
+  { titulo: 'Glassnode, oferta de bitcoin exposta (2026)', url: 'https://research.glassnode.com/measuring-bitcoins-quantum-exposed-supply/' },
+  { titulo: 'Chaincode Labs, "Bitcoin and Quantum Computing" (2025)', url: 'https://chaincode.com/bitcoin-post-quantum.pdf' },
+  { titulo: 'Consulta on-chain dos maiores endereços expostos', url: 'https://dune.com/queries/9251769', nota: 'Tipo de script e chaves reveladas. Saldos de 5/12/2026 em mempool.space' },
+];
+
+
+/* ---------- estado ---------- */
+const $ = (id) => document.getElementById(id);
+let E = JSON.parse(JSON.stringify(PADRAO));
+const sup = (s) => String(s).replace(/\^([0-9a-z/.,]+)/g, '<sup>$1</sup>');
+const U = (v) => sup(usd(v));
+const lerNum = (el, pad) => { const v = parseFloat(String(el.value).replace(/\./g, '').replace(',', '.')); return isFinite(v) && v >= 0 ? v : pad; };
+const pt = (v, d = 2) => v.toLocaleString('pt-BR', { maximumFractionDigits: d });
+const btcFmt = (v) => v >= 1000 ? pt(v, 0) : pt(v, 2);
+
+const CAMPOS = [
+  ['gpuOps', () => E.gpu.opsPorSeg / 1e9, (v) => E.gpu.opsPorSeg = v * 1e9],
+  ['gpuUsd', () => E.gpu.usdPorHora, (v) => E.gpu.usdPorHora = v],
+  ['nGPUs', () => E.gpu.nGPUs / 1e6, (v) => E.gpu.nGPUs = Math.max(v, 1e-6) * 1e6],
+  ['fMin', () => E.asic.fatorMin, (v) => E.asic.fatorMin = Math.max(v, 1)],
+  ['fMax', () => E.asic.fatorMax, (v) => E.asic.fatorMax = Math.max(v, 1)],
+  ['hashrate', () => E.asic.hashrateEHs, (v) => E.asic.hashrateEHs = Math.max(v, 1e-6)],
+  ['jth', () => E.asic.jPorTH, (v) => E.asic.jPorTH = v],
+  ['kwh', () => E.asic.usdPorKWh, (v) => E.asic.usdPorKWh = v],
+  ['frac', () => E.asic.fracRede * 100, (v) => E.asic.fracRede = Math.max(v, 1e-6) / 100],
+  ['usdth', () => E.asic.usdPorTH, (v) => E.asic.usdPorTH = v],
+  ['alvoBTC', () => E.alvoBTC, (v) => { E.alvoBTC = v; }],
+  ['preco', () => E.precoUSD, (v) => E.precoUSD = Math.max(v, 1e-6)],
+  ['queda', () => E.queda * 100, (v) => E.queda = Math.min(v, 99) / 100],
+  ['kchaves', () => E.k, (v) => E.k = Math.max(1, Math.round(v))],
+  ['qFis', () => E.q.qubitsFisicos / 1e3, (v) => E.q.qubitsFisicos = v * 1e3],
+  ['qHoras', () => E.q.horasPorChave, (v) => E.q.horasPorChave = Math.max(v, 1e-6)],
+  ['qUsd', () => E.q.usdPorQubit, (v) => E.q.usdPorQubit = v],
+  ['qVida', () => E.q.vidaUtilAnos, (v) => E.q.vidaUtilAnos = Math.max(v, 1e-6)],
+  ['qDisp', () => E.q.disponibilidade * 100, (v) => E.q.disponibilidade = Math.min(Math.max(v, 1e-6), 100) / 100],
+  ['qMW', () => E.q.potenciaMW, (v) => E.q.potenciaMW = v],
+];
+
+function preencherCampos() {
+  for (const [id, ler] of CAMPOS) { const el = $(id); if (document.activeElement !== el) el.value = pt(ler(), 4); }
+  $('alvo').value = E.alvoId; $('qEst').value = E.qEstId; $('bits').value = E.bits;
+}
+
+/* ---------- contas ---------- */
+function contas(bits) {
+  const g = custoGPU({ bits, ...E.gpu });
+  const base = { bits, hashrateEHs: E.asic.hashrateEHs, jPorTH: E.asic.jPorTH, usdPorKWh: E.asic.usdPorKWh, fracRede: E.asic.fracRede, usdPorTH: E.asic.usdPorTH };
+  const lo = Math.min(E.asic.fatorMin, E.asic.fatorMax), hi = Math.max(E.asic.fatorMin, E.asic.fatorMax);
+  return { g, a1: custoASIC({ ...base, fator: lo }), a2: custoASIC({ ...base, fator: hi }) };
+}
+const premioAlvo = () => premio({ btc: E.alvoBTC, precoUSD: E.precoUSD, queda: E.queda });
+
+/* ---------- resposta ---------- */
+function faixa(a, b, f) { const x = f(a), y = f(b); return x === y ? x : x + ' a ' + y; }
+
+function respostaClassica() {
+  const k = E.k, { g, a1, a2 } = contas(E.bits), p = premioAlvo();
+  const cg = g.custo * k, c1 = a1.eletricidade * k, c2 = a2.eletricidade * k, hw = a1.hardware;
+  const alvo = ALVOS.find((a) => a.id === E.alvoId);
+  const nomeAlvo = E.alvoId === 'livre' ? 'a chave escolhida' : alvo.frase;
+  let selo, classe;
+  if (g.anos * k > IDADE_UNIVERSO_ANOS && a1.anos * k > 1000) { selo = 'Fora de alcance'; classe = 'ok'; }
+  else if (Math.min(cg, c1) > p) { selo = 'Custa mais do que rende'; classe = 'ok'; }
+  else if (Math.min(cg, c1 + hw) > p) { selo = 'A conta de luz se paga, os chips não'; classe = 'atencao'; }
+  else { selo = 'Paga-se no papel'; classe = 'risco'; }
+  const eq = (c) => { const s = saldoDeEquilibrio({ custo: c, precoUSD: E.precoUSD, queda: E.queda }); return s > 21e6 ? 'mais bitcoin do que existe' : btcFmt(s) + ' BTC'; };
+  const kTxt = k > 1 ? `as <b>${k} chaves</b> do alvo` : '<b>uma</b> chave';
+  const fracTxt = Math.abs(E.asic.fracRede - 1) < 1e-9 ? 'do tamanho da rede de mineração inteira' : `com ${pt(E.asic.fracRede * 100, 2)}% do poder da rede de mineração`;
+  /* razão custo ÷ prêmio: em % até 10×, em "vezes" acima disso */
+  const fr = (c) => { const r = c / p; return r < 10 ? [pt(r * 100, r < 0.1 ? 1 : 0) + '%', ' do prêmio'] : [razao(r), ' o prêmio']; };
+  let comp;
+  if (p <= 0) comp = 'Sem saldo, não há prêmio para comparar.';
+  else {
+    const [gv, gs] = fr(cg), [v1, s1] = fr(c1), [v2, s2] = fr(c2);
+    const aTxt = v1 === v2 ? `<b>${v1}</b>${s1}` : (s1 === s2 ? `entre <b>${v1}</b> e <b>${v2}</b>${s2}` : `entre <b>${v1}</b>${s1} e <b>${v2}</b>${s2}`);
+    comp = `Com GPUs, o ataque custa <b>${gv}</b>${gs}. Com ASICs, a conta de luz fica ${v1 === v2 ? 'em ' : ''}${aTxt}, antes de pagar os chips.`;
+  }
+  const tagCls = { ok: 'up', atencao: 'warn', risco: 'down' }[classe];
+  return `
+    <div class="cab"><p class="eyebrow">Custo por chave com 2<sup>${pt(E.bits, 1)}</sup> operações</p><span class="tag ${tagCls}">${selo}</span></div>
+    <ul class="rows linhas">
+      <li><span class="q"><i class="ch" style="background:var(--serie-gpu)"></i>Alugando GPUs</span><span class="v">${U(cg)}</span><span class="d">${tempo(g.anos * k)} com ${pt(E.gpu.nGPUs / 1e6, 2)} ${E.gpu.nGPUs === 1e6 ? 'milhão' : 'milhões'} de GPUs</span></li>
+      <li><span class="q"><i class="ch" style="background:var(--serie-asic)"></i>ASICs dedicados, só eletricidade</span><span class="v">${faixa(c1, c2, U)}</span><span class="d">${faixa(a1.anos * k, a2.anos * k, tempo)} com uma frota ${fracTxt}</span></li>
+      <li><span class="q">Construir essa frota</span><span class="v">${U(hw)}</span><span class="d">A preço de máquina de mineração, com ${pt(a1.potenciaGW, 1)} GW ligados. Não inclui projetar o chip nem conseguir fábrica.</span></li>
+    </ul>
+    <div class="texto">
+      <p>O alvo é ${nomeAlvo}: <b class="num">${btcFmt(E.alvoBTC)} BTC</b>, ou <b>${U(p)}</b>${E.queda > 0 ? ` depois de uma queda de ${pt(E.queda * 100, 0)}% no preço` : ''}${k > 1 && E.alvoId === 'livre' ? `, protegido por ${k} chaves` : ''}. ${comp}</p>
+      <p class="small muted">Saldo mínimo para o ataque se pagar: <span class="num">${eq(c1)}</span> com ASICs no melhor caso (só eletricidade), <span class="num">${eq(c1 + hw)}</span> somando os chips, <span class="num">${eq(cg)}</span> com GPUs.</p>
+    </div>`;
+}
+
+function respostaQuantica() {
+  const r = custoQuantico({ ...E.q, usdPorKWh: E.asic.usdPorKWh }), p = premioAlvo(), k = E.k;
+  const est = QUANTICO.find((q) => q.id === E.qEstId);
+  return `
+    <div class="cab"><p class="eyebrow">Custo com um computador quântico</p><span class="tag warn">Máquina que ainda não existe</span></div>
+    <ul class="rows linhas">
+      <li><span class="q">A máquina</span><span class="v">${U(r.maquina)}</span><span class="d">${numCurto(E.q.qubitsFisicos)} qubits físicos a ${U(E.q.usdPorQubit)} cada</span></li>
+      <li><span class="q">Tempo por ${k > 1 ? 'alvo' : 'chave'}</span><span class="v">${tempo(E.q.horasPorChave * k / HORAS_ANO)}</span><span class="d">Cerca de ${numCurto(r.chavesPorAno / k)} ${k > 1 ? 'alvos' : 'chaves'} por ano, com a máquina ligada ${pt(E.q.disponibilidade * 100, 0)}% do tempo</span></li>
+      <li><span class="q">Custo por ${k > 1 ? 'alvo' : 'chave'}, amortizado</span><span class="v">${U(r.amortizadoPorChave * k)}</span><span class="d">A máquina dividida por ${pt(E.q.vidaUtilAnos, 1)} anos de uso, mais ${U(r.energiaPorChave * k)} de energia por execução</span></li>
+    </ul>
+    <div class="texto">
+      <p>${est ? est.frase + ' ' : ''}Aqui o custo é construir a máquina; depois disso, cada chave a mais sai barata. Se uma máquina dessas existir, a conta deixa de ser por alvo: todo endereço com chave exposta e saldo acima de <b class="num">${btcFmt(saldoDeEquilibrio({ custo: r.amortizadoPorChave * k, precoUSD: E.precoUSD, queda: E.queda }))} BTC</b> paga o próprio ataque, começando pelos maiores. O alvo escolhido guarda <b>${U(p)}</b>.</p>
+      <p class="small muted">O custo por qubit é a premissa mais frágil desta página. Ninguém vende uma máquina dessas, então qualquer valor é um chute informado. Mude-o em Premissas.</p>
+    </div>`;
+}
+
+/* ---------- gráfico ---------- */
+const XMIN = 60, XMAX = 130;
+function grafico() {
+  const cont = $('graf'), W = Math.max(300, cont.clientWidth), estreito = W < 520, H = estreito ? 340 : 380;
+  const m = { t: 18, r: estreito ? 12 : 20, b: 40, l: estreito ? 62 : 74 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const k = E.k, p = premioAlvo();
+  const pontos = []; for (let b = XMIN; b <= XMAX; b += 1) { const c = contas(b); pontos.push({ b, g: c.g.custo * k, a1: c.a1.eletricidade * k, a2: c.a2.eletricidade * k }); }
+  const lg = (v) => Math.log10(Math.max(v, 1e-9));
+  const ymin = Math.floor(Math.min(lg(pontos[0].a1), p > 0 ? lg(p) : 99) / 3) * 3, ymax = Math.ceil(lg(pontos[pontos.length - 1].g) / 3) * 3;
+  const x = (b) => m.l + (b - XMIN) / (XMAX - XMIN) * iw, y = (v) => m.t + (1 - (lg(v) - ymin) / (ymax - ymin)) * ih;
+  const rot = (e) => e < 15 ? 'US$ ' + numCurto(Math.pow(10, e)) : 'US$ 10^' + e;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Custo por chave, em dólares, conforme os bits de segurança, para GPUs e ASICs. Os valores estão na tabela abaixo.">`;
+  const passo = (ymax - ymin) / 3 > 9 ? 6 : 3;
+  for (let e = ymin; e <= ymax; e += passo) {
+    const yy = m.t + (1 - (e - ymin) / (ymax - ymin)) * ih;
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`;
+    const t = rot(e), mm = t.match(/^(.*)\^(\d+)$/);
+    s += `<text x="${m.l - 8}" y="${yy + 4}" text-anchor="end">${mm ? mm[1] + '<tspan dy="-5" font-size="9">' + mm[2] + '</tspan>' : t}</text>`;
+  }
+  for (let b = XMIN; b <= XMAX; b += 10) s += `<text x="${x(b)}" y="${H - m.b + 18}" text-anchor="middle">2<tspan dy="-5" font-size="9">${b}</tspan></text>`;
+  s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">operações para quebrar uma chave (bits de segurança)</text>`;
+  /* faixa dos ASICs */
+  const cima = pontos.map((d) => `${x(d.b)},${y(d.a2)}`).join(' '), baixo = pontos.slice().reverse().map((d) => `${x(d.b)},${y(d.a1)}`).join(' ');
+  s += `<polygon points="${cima} ${baixo}" fill="var(--serie-asic)" opacity=".32"/>`;
+  s += `<polyline points="${pontos.map((d) => `${x(d.b)},${y(d.a2)}`).join(' ')}" fill="none" stroke="var(--serie-asic)" stroke-width="2"/>`;
+  s += `<polyline points="${pontos.map((d) => `${x(d.b)},${y(d.a1)}`).join(' ')}" fill="none" stroke="var(--serie-asic)" stroke-width="2"/>`;
+  s += `<polyline points="${pontos.map((d) => `${x(d.b)},${y(d.g)}`).join(' ')}" fill="none" stroke="var(--serie-gpu)" stroke-width="2"/>`;
+  /* prêmio do alvo */
+  if (p > 0 && lg(p) >= ymin && lg(p) <= ymax) {
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(p)}" y2="${y(p)}" stroke="var(--text)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+    s += `<text class="rot" x="${W - m.r}" y="${y(p) - 7}" text-anchor="end">alvo: ${usd(p)}</text>`;
+  }
+  /* marcas dos cenários */
+  const marcas = [[128, 'hoje'], [85, 'boato']];
+  if (!marcas.some((q) => q[0] === E.bits) && E.cenario !== 'quantico') marcas.push([E.bits, 'escolhido']);
+  for (const [b, nome] of marcas) {
+    const atual = b === E.bits && E.cenario !== 'quantico';
+    s += `<line x1="${x(b)}" x2="${x(b)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--text)" stroke-width="${atual ? 1.5 : 1}" opacity="${atual ? .9 : .35}"/>`;
+    s += `<text class="${atual ? 'rot' : ''}" x="${x(b) + (b > 120 ? -6 : 6)}" y="${m.t + 12}" text-anchor="${b > 120 ? 'end' : 'start'}">${nome}</text>`;
+  }
+  /* rótulos diretos */
+  const fim = pontos[pontos.length - 1];
+  s += `<text class="rot" x="${x(112)}" y="${y(contas(112).g.custo * k) - 10}" text-anchor="end">GPUs</text>`;
+  s += `<text class="rot" x="${x(118)}" y="${y(contas(118).a1.eletricidade * k) + 18}" text-anchor="start">ASICs</text>`;
+  s += `<line id="mira" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-muted)" stroke-width="1" visibility="hidden"/>`;
+  s += `<rect id="alca" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/></svg>`;
+  cont.querySelector('svg')?.remove(); cont.insertAdjacentHTML('afterbegin', s);
+  const alca = cont.querySelector('#alca'), mira = cont.querySelector('#mira'), dica = $('dica');
+  const mover = (ev) => {
+    const r = cont.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
+    const b = Math.round(Math.min(XMAX, Math.max(XMIN, XMIN + (px - m.l) / iw * (XMAX - XMIN)))), d = pontos[b - XMIN];
+    mira.setAttribute('x1', x(b)); mira.setAttribute('x2', x(b)); mira.setAttribute('visibility', 'visible');
+    dica.innerHTML = `<b>2<sup>${b}</sup> operações</b><br>GPUs: ${U(d.g)}<br>ASICs: ${faixa(d.a1, d.a2, U)}`;
+    dica.style.display = 'block';
+    const dw = dica.offsetWidth; dica.style.left = Math.min(W - dw - 4, Math.max(4, x(b) + 12)) + 'px'; dica.style.top = (m.t + 30) + 'px';
+  };
+  const sair = () => { dica.style.display = 'none'; mira.setAttribute('visibility', 'hidden'); };
+  alca.addEventListener('mousemove', mover); alca.addEventListener('mouseleave', sair);
+  alca.addEventListener('touchstart', mover, { passive: true }); alca.addEventListener('touchmove', mover, { passive: true }); alca.addEventListener('touchend', sair);
+  /* tabela */
+  const linhasT = [64, 72, 80, 85, 96, 112, 128].map((b) => { const c = contas(b); return `<tr><td>2<sup>${b}</sup></td><td>${U(c.g.custo * k)}</td><td>${faixa(c.a1.eletricidade * k, c.a2.eletricidade * k, U)}</td><td>${faixa(c.a1.anos * k, c.a2.anos * k, tempo)}</td></tr>`; }).join('');
+  $('tabela').innerHTML = `<thead><tr><th>Operações</th><th>GPUs alugadas</th><th>ASICs, eletricidade</th><th>Prazo com ASICs</th></tr></thead><tbody>${linhasT}</tbody>`;
+}
+
+/* ---------- render ---------- */
+const NOTAS = {
+  hoje: 'O melhor ataque público contra uma curva de 256 bits (Pollard rho) faz cerca de 2<sup>128</sup> operações. É o que protege o Bitcoin hoje.',
+  boato: 'O boato: uma IA teria achado um ataque de custo 2<sup>n/3</sup> sem a pré-computação gigante que o tornava inviável. Em 256 bits, isso dá cerca de 2<sup>85</sup>. Ninguém publicou o ataque. Com a mesma conta, a curva P-384 ficaria em 2<sup>128</sup>, o que combinaria com a NSA poupar as curvas maiores.',
+  quantico: 'O algoritmo de Shor quebra curvas elípticas num computador quântico grande e com correção de erros. Os bits de segurança clássicos não se aplicam aqui.',
+  livre: 'Arraste para ver quanto cada bit perdido barateia o ataque.',
+};
+function render() {
+  document.querySelectorAll('#cenarios button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === E.cenario)));
+  const q = E.cenario === 'quantico';
+  $('regua').style.display = E.cenario === 'livre' ? '' : 'none';
+  const chave = E.k > 1 ? E.k + ' chaves' : 'uma chave';
+  const cen = { hoje: 'hoje', boato: 'se o boato do 2<sup>n/3</sup> for verdade', quantico: 'com um computador quântico', livre: 'com 2<sup>' + E.bits + '</sup> operações' }[E.cenario];
+  $('pergunta').innerHTML = `Quanto custa quebrar <span class="pill topic">${chave}</span> do Bitcoin <span class="pill">${cen}</span>?`;
+  $('bitsOut').innerHTML = '2<sup>' + E.bits + '</sup>';
+  $('notaCenario').innerHTML = NOTAS[E.cenario];
+  $('resposta').innerHTML = q ? respostaQuantica() : respostaClassica();
+  $('sec-grafico').style.display = q ? 'none' : '';
+  if (q) $('premQ').open = true;
+  if (!q) grafico();
+  const al = ALVOS.find((a) => a.id === E.alvoId); $('alvoNota').innerHTML = al ? al.nota : '';
+  const qe = QUANTICO.find((x) => x.id === E.qEstId); $('qEstNota').innerHTML = qe ? qe.nota : '';
+}
+
+/* ---------- eventos ---------- */
+function montar() {
+  $('alvo').innerHTML = ALVOS.map((a) => `<option value="${a.id}">${a.nome}</option>`).join('');
+  $('qEst').innerHTML = QUANTICO.map((q) => `<option value="${q.id}">${q.nome}</option>`).join('') + '<option value="livre">Outra (digite os valores)</option>';
+  for (const [id, txt] of Object.entries(NOTAS_CAMPOS)) if ($(id)) $(id).innerHTML = txt;
+  $('fatos').innerHTML = FATOS.map((f) => `<li><span class="tag ${f.cor}">${f.tipo}</span><span>${f.texto}</span></li>`).join('');
+  $('fontes').innerHTML = FONTES.map((f) => `<li><a href="${f.url}" rel="noopener">${f.titulo}</a>${f.nota ? '. ' + f.nota : ''}</li>`).join('');
+  document.querySelectorAll('#cenarios button').forEach((b) => b.addEventListener('click', () => {
+    E.cenario = b.dataset.c;
+    if (E.cenario === 'hoje') E.bits = 128; if (E.cenario === 'boato') E.bits = 85;
+    preencherCampos(); render();
+  }));
+  $('bits').addEventListener('input', () => { E.bits = +$('bits').value; render(); });
+  for (const [id, , gravar] of CAMPOS) $(id).addEventListener('input', () => {
+    const [, ler] = CAMPOS.find((c) => c[0] === id); gravar(lerNum($(id), ler()));
+    if (id === 'alvoBTC') { E.alvoId = 'livre'; $('alvo').value = 'livre'; }
+    if (id.startsWith('q') && id !== 'queda' && id !== 'qUsd' && id !== 'qVida' && id !== 'qDisp') { E.qEstId = 'livre'; $('qEst').value = 'livre'; }
+    render();
+  });
+  $('alvo').addEventListener('change', () => { E.alvoId = $('alvo').value; const a = ALVOS.find((x) => x.id === E.alvoId); if (a && a.btc != null) { E.alvoBTC = a.btc; E.k = a.k || 1; } preencherCampos(); render(); });
+  $('qEst').addEventListener('change', () => { E.qEstId = $('qEst').value; const q = QUANTICO.find((x) => x.id === E.qEstId); if (q) { E.q.qubitsFisicos = q.qubitsFisicos; E.q.horasPorChave = q.horasPorChave; if (q.potenciaMW != null) E.q.potenciaMW = q.potenciaMW; } preencherCampos(); render(); });
+  $('restaurar').addEventListener('click', () => { const c = E.cenario; E = JSON.parse(JSON.stringify(PADRAO)); E.cenario = c; if (c === 'hoje') E.bits = 128; $('aoVivoMsg').textContent = ''; preencherCampos(); render(); });
+  $('medido').addEventListener('click', () => {
+    E.precoUSD = MEDIDO.precoUSD; E.asic.hashrateEHs = MEDIDO.hashrateEHs; E.asic.jPorTH = MEDIDO.jPorTH; E.asic.usdPorKWh = MEDIDO.usdPorKWh;
+    $('aoVivoMsg').textContent = `Preço US$ ${pt(MEDIDO.precoUSD, 0)}, rede em ${pt(MEDIDO.hashrateEHs, 0)} EH/s, eletricidade a US$ ${pt(MEDIDO.usdPorKWh, 3)}/kWh.`;
+    preencherCampos(); render();
+  });
+  $('aoVivo').addEventListener('click', async () => {
+    const msg = $('aoVivoMsg'); msg.textContent = 'Consultando mempool.space…';
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const [pr, hr] = await Promise.all([
+        fetch('https://mempool.space/api/v1/prices', { signal: ctl.signal }).then((r) => r.json()),
+        fetch('https://mempool.space/api/v1/mining/hashrate/3d', { signal: ctl.signal }).then((r) => r.json()),
+      ]); clearTimeout(t);
+      if (!(pr.USD > 0) || !(hr.currentHashrate > 0)) throw new Error('resposta inesperada');
+      E.precoUSD = pr.USD; E.asic.hashrateEHs = +(hr.currentHashrate / 1e18).toFixed(0);
+      msg.textContent = `Atualizado: US$ ${pt(E.precoUSD, 0)} e ${pt(E.asic.hashrateEHs, 0)} EH/s.`;
+      preencherCampos(); render();
+    } catch (e) { msg.textContent = 'Não consegui consultar a rede daqui. Digite os valores nos campos.'; }
+  });
+  let lr = 0; window.addEventListener('resize', () => { clearTimeout(lr); lr = setTimeout(() => { if (E.cenario !== 'quantico') grafico(); }, 120); });
+  const temaAtual = () => document.documentElement.dataset.colorScheme || 'system';
+  const pintarTema = () => document.querySelectorAll('.theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tema === temaAtual())));
+  document.querySelectorAll('.theme button').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.tema;
+    if (t === 'system') delete document.documentElement.dataset.colorScheme; else document.documentElement.dataset.colorScheme = t;
+    try { if (t === 'system') localStorage.removeItem('tema'); else localStorage.setItem('tema', t); } catch (e) {}
+    pintarTema();
+  }));
+  pintarTema();
+  preencherCampos(); render();
+}
+montar();
+</script>
+</body>
+</html>
