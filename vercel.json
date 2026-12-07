@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node build.mjs && node build-custo.mjs",
+  "buildCommand": "node build.mjs",
   "outputDirectory": "public",
   "functions": {
     "api/resumo.js": {
@@ -30,6 +30,18 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/custo",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/custo/:path*",
+      "destination": "/",
+      "permanent": false
     }
   ]
 }

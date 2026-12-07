@@ -171,7 +171,7 @@ console.log('\n[comportamento]');
     ok(corpo2.includes(trecho), 'relatório contém "' + trecho + '"');
   }
   ok((await page.locator('#resultado .lista').first().locator('> li').count()) === 6, 'seis critérios');
-  ok((await page.locator('.rodape a').getAttribute('href')) === '/custo/', 'link da calculadora aponta para /custo/');
+  ok((await page.locator('a[href*="custo"]').count()) === 0, 'sem link para a calculadora');
   await foto(page, 'secoes-abertas');
   const resumoUrl = pedidos.find((p) => p.includes('/api/resumo'));
   ok(resumoUrl === ORIGEM + '/api/resumo?v=1&t=p2wpkh&e=1&s=2&r=1&p=0&m=none', 'chamada do resumo leva só tipo, flags e faixa: ' + resumoUrl);

@@ -49,7 +49,7 @@ test('textos fixos pedidos estão na página', () => {
   assert.ok(html.includes('lang="pt-BR"'));
   assert.ok(html.includes('Cole um endereço de Bitcoin'));
   assert.ok(html.includes('A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.'));
-  assert.ok(html.includes('href="/custo/"'));
+  assert.ok(!html.includes('/custo'), 'a calculadora não está no ar');
   assert.ok(html.includes('aria-live="polite"'));
   assert.ok(html.includes('Analisar outro endereço'));
   assert.ok(html.includes('Copiar relatório'));
@@ -66,7 +66,7 @@ test('chips de exemplo: endereços reais com saldo, válidos e de tipos diferent
 
 test('topo e campo seguem o tema compartilhado', () => {
   const html = ler('public/index.html');
-  assert.match(html, /<a href="\/" aria-current="page">Verificar endereço<\/a><a href="\/custo\/">Custo de ataque<\/a>/);
+  assert.match(html, /<nav aria-label="Ferramentas"><a href="\/" aria-current="page">Verificar endereço<\/a><\/nav>/);
   for (const tema of ['system', 'light', 'dark']) assert.ok(html.includes('data-tema="' + tema + '"'));
   assert.match(html, /class="send"[^>]*aria-label="Analisar"[^>]*disabled/);
   assert.ok(!/#f7931a/i.test(html.replace(/--btc:#f7931a;/, '')), 'laranja Bitcoin só existe como token do tema');
