@@ -40,9 +40,12 @@ body[data-estado="resultado"] .inicio{margin-top:24px}
 .exemplos .chip{max-width:100%;text-align:left}
 .chip__btc{font:400 12px/16px var(--mono);color:var(--text-muted)}
 /* cabeçalho acima do campo: o que a ferramenta faz e, embaixo, a promessa de privacidade */
-.cabecalho{text-align:center;margin:0 auto 24px;max-width:520px}
-.cabecalho h1{margin:0;font-size:clamp(20px,3.6vw,24px);line-height:1.35;font-weight:500;letter-spacing:-.01em;text-wrap:balance}
-.cabecalho p{margin:8px 0 0;font-size:14px;line-height:21px;color:var(--text-muted);text-wrap:balance}
+.cabecalho{text-align:center;margin:0 auto 20px;max-width:460px}
+.cabecalho h1{margin:0;font-size:16px;line-height:24px;font-weight:400;color:var(--text);text-wrap:balance}
+/* rodapé: a promessa de privacidade, sempre visível no fim da página */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body > main{flex:1 0 auto;width:100%}
+.rodape-pagina{max-width:596px;margin:0 auto;padding:48px 16px 32px;text-align:center;font-size:13px;line-height:20px;color:var(--text-muted);text-wrap:balance}
 body[data-estado="resultado"] .exemplos,body[data-estado="resultado"] .exemplos__titulo,body[data-estado="resultado"] .cabecalho{display:none}
 /* volta ao início: discreto, acima do campo, só depois de um resultado */
 .recomecar{all:unset;box-sizing:border-box;display:none;align-items:center;gap:6px;margin:0 0 8px 2px;padding:4px 8px 4px 6px;border-radius:8px;font-size:13px;line-height:20px;color:var(--text-muted);cursor:pointer;transition:color .15s var(--ease-out),background-color .15s var(--ease-out)}
@@ -141,7 +144,6 @@ body[data-estado="resultado"] .recomecar{display:inline-flex}
   <div class="inicio" role="search">
     <header class="cabecalho">
       <h1>Veja se a chave pública de um endereço já apareceu na blockchain, o que importaria se a criptografia de curva elíptica, usada no Bitcoin, fosse quebrada.</h1>
-      <p id="privacidade">A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.</p>
     </header>
     <button type="button" class="recomecar" id="recomecar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Analisar outro endereço</button>
     <div class="composer">
@@ -168,6 +170,7 @@ body[data-estado="resultado"] .recomecar{display:inline-flex}
 
   <section class="resultado" id="resultado" aria-live="polite" aria-label="Resultado da análise"></section>
 </main>
+<footer class="rodape-pagina"><p id="privacidade" style="margin:0">A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.</p></footer>
 
 <noscript><p style="text-align:center;padding:16px">Esta ferramenta precisa de JavaScript: a análise roda inteira no seu navegador.</p></noscript>
 
