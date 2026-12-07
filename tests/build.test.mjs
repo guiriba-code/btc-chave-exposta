@@ -58,7 +58,7 @@ test('textos fixos pedidos estão na página', () => {
 test('chips de exemplo: endereços reais com saldo, válidos e de tipos diferentes', async () => {
   const { classificarEndereco } = await import('../lib/analise.mjs');
   const html = ler('public/index.html');
-  const chips = [...html.matchAll(/data-exemplo="([^"]+)">([^<]+)<span class="chip__btc">/g)].map((m) => m[1]);
+  const chips = [...html.matchAll(/data-exemplo="([^"]+)">([^<]+)<span class="chip__btc"><\/span>/g)].map((m) => m[1]);
   assert.equal(chips.length, 5);
   assert.deepEqual(chips.map((c) => classificarEndereco(c).tipo), ['p2sh', 'p2wsh', 'p2tr', 'p2wpkh', 'p2pkh']);
   assert.ok(html.includes('id="recomecar"'));

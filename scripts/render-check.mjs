@@ -2,6 +2,7 @@
 // confere o comportamento e grava capturas em shots/. Não faz parte de `npm test` (precisa de navegador).
 // Uso: node scripts/render-check.mjs
 import { createRequire } from 'node:module';
+const EXEMPLOS = [...readFileSync(new URL('../public/index.html', import.meta.url), 'utf8').matchAll(/data-exemplo="([^"]+)"/g)].map((m) => m[1]);
 import { readFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -43,12 +44,19 @@ async function abrir({ largura, esquema = 'light', rede, resumo = null, viaArqui
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], viaArquivo ? undefined : { origin: ORIGEM }).catch(() => {});
   const page = await ctx.newPage();
   const erros = [];
+  const saldosExemplo = [];
   const pedidos = [];
   page.on('console', (m) => { if (m.type() === 'error') erros.push(m.text()); });
   page.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.protocol === 'file:') return route.continue();
+    // saldos dos chips de exemplo: respondidos à parte e fora da lista de pedidos verificados
+    const ex = url.pathname.match(/^\/api\/address\/([^/]+)$/);
+    if (ex && EXEMPLOS.includes(ex[1])) {
+      saldosExemplo.push(url.href);
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(stats({ rec: 3, recSoma: ex[1] === EXEMPLOS[2] ? 50000000 : 15000000000000, gas: 1, gasSoma: 1000 })) });
+    }
     pedidos.push(url.href);
     if (url.origin === ORIGEM) {
       if (url.pathname === '/') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });

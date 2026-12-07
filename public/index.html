@@ -231,11 +231,12 @@ body[data-estado="resultado"] .recomecar{display:inline-flex}
 
     <p class="exemplos__titulo small muted">Ou teste com endereços reais que guardam muito bitcoin</p>
     <div class="exemplos" role="group" aria-label="Exemplos de endereço">
-      <button type="button" class="chip" data-exemplo="34xp4vRoCGJym3xR7yCVPFHoCNxv4Twseo">Carteira fria da Binance <span class="chip__btc">248 mil BTC</span></button>
-      <button type="button" class="chip" data-exemplo="bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97">Multisig da Bitfinex <span class="chip__btc">157 mil BTC</span></button>
-      <button type="button" class="chip" data-exemplo="bc1ptaz6vkprtjh4dmze9ps32crtkzenqm2nuqtlthpycezrzvu5k04sy7xd9t">Endereço Taproot <span class="chip__btc">4,3 mil BTC</span></button>
-      <button type="button" class="chip" data-exemplo="bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt">SegWit que nunca gastou <span class="chip__btc">94 mil BTC</span></button>
-      <button type="button" class="chip" data-exemplo="1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF">Legacy que nunca gastou <span class="chip__btc">80 mil BTC</span></button>
+      <!-- Saldos consultados ao vivo ao abrir a página; um exemplo que ficar quase vazio some sozinho. -->
+      <button type="button" class="chip" data-exemplo="3M219KR5vEneNb47ewrPfWyb5jQ2DjxRP6">P2SH que já gastou <span class="chip__btc"></span></button>
+      <button type="button" class="chip" data-exemplo="bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97">Multisig 3-de-5 que já gastou <span class="chip__btc"></span></button>
+      <button type="button" class="chip" data-exemplo="bc1ptaz6vkprtjh4dmze9ps32crtkzenqm2nuqtlthpycezrzvu5k04sy7xd9t">Taproot <span class="chip__btc"></span></button>
+      <button type="button" class="chip" data-exemplo="bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt">SegWit que nunca gastou <span class="chip__btc"></span></button>
+      <button type="button" class="chip" data-exemplo="1FeexV6bAHb8ybZjqQMjJrcCrHGW9sb6uF">Legacy que nunca gastou <span class="chip__btc"></span></button>
     </div>
   </div>
 
@@ -1850,6 +1851,35 @@ for (var i = 0; i < exemplos.length; i++) {
     analisar();
   });
 }
+// Saldo dos exemplos, ao vivo. Em caso de falha os exemplos ficam sem número;
+// um exemplo com menos de 1 BTC some, para nunca mostrar um endereço vazio como "rico".
+function btcCurto(v) {
+  if (v >= 1e4) return Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil BTC';
+  if (v >= 1e3) return (Math.round(v / 100) / 10).toLocaleString('pt-BR') + ' mil BTC';
+  return Math.round(v).toLocaleString('pt-BR') + ' BTC';
+}
+function saldoExemplo(endereco) {
+  var i = 0;
+  var tentar = function () {
+    if (i >= FONTES.length) return Promise.resolve(null);
+    var f = FONTES[i++];
+    return buscarJSON(f.base + '/address/' + endereco, TEMPO_LIMITE_MS).then(function (j) {
+      var c = j.chain_stats, m = j.mempool_stats;
+      return (c.funded_txo_sum - c.spent_txo_sum + m.funded_txo_sum - m.spent_txo_sum) / 1e8;
+    }).catch(tentar);
+  };
+  return tentar();
+}
+Array.prototype.reduce.call(exemplos, function (fila, chip) {
+  return fila.then(function () {
+    return saldoExemplo(chip.getAttribute('data-exemplo')).then(function (btc) {
+      if (btc === null) return;
+      if (btc < 1) { chip.hidden = true; return; }
+      chip.querySelector('.chip__btc').textContent = btcCurto(btc);
+    });
+  });
+}, Promise.resolve());
+
 window.addEventListener('resize', ajustarAltura);
 atualizarRealce();
 })();
