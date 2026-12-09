@@ -369,8 +369,9 @@ function consultarRede(classif) {
 // A blockchain.com junta. Devolve mesmaChaveEmP2pk(...) ou { erro: true }; nunca rejeita.
 function conferirP2pk(classif, rede) {
   if (classif.tipo !== 'p2pkh' || !rede || !rede.fatos) return Promise.resolve(null);
-  return buscarJSON('https://blockchain.info/rawaddr/' + classif.endereco + '?cors=true&limit=0', TEMPO_LIMITE_MS)
-    .then(function (j) { return mesmaChaveEmP2pk(j, rede.fatos); })
+  // /balance é o endpoint leve da blockchain.com (o /rawaddr tem limite de taxa bem mais apertado)
+  return buscarJSON('https://blockchain.info/balance?active=' + classif.endereco + '&cors=true', TEMPO_LIMITE_MS)
+    .then(function (j) { return mesmaChaveEmP2pk(j && j[classif.endereco], rede.fatos); })
     .catch(function () { return { erro: true }; });
 }
 

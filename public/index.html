@@ -738,7 +738,7 @@ function fatosDeEsplora(tipo, json) {
 // Esplora guardam essas saídas fora do endereço 1…. A blockchain.com junta as duas no mesmo
 // endereço. Se ela mostra mais recebido do que a Esplora, a diferença veio em P2PK (ou num
 // multisig antigo com a mesma chave): a chave pública já está na blockchain.
-// jsonBc: resposta de blockchain.info/rawaddr/{endereço}?limit=0; fatos: fatosDeEsplora do mesmo endereço.
+// jsonBc: o objeto do endereço em blockchain.info/balance?active={endereço} (mesmos campos de /rawaddr); fatos: fatosDeEsplora do mesmo endereço.
 // Devolve { detectada, recebido, saldo } em satoshis. Lança Error se o formato não for o esperado.
 function mesmaChaveEmP2pk(jsonBc, fatos) {
   if (!fatos || !inteiroNaoNegativo(fatos.recebido) || !inteiroNaoNegativo(fatos.saldo)) throw new Error('fatos inválidos');
@@ -1620,8 +1620,9 @@ function consultarRede(classif) {
 // A blockchain.com junta. Devolve mesmaChaveEmP2pk(...) ou { erro: true }; nunca rejeita.
 function conferirP2pk(classif, rede) {
   if (classif.tipo !== 'p2pkh' || !rede || !rede.fatos) return Promise.resolve(null);
-  return buscarJSON('https://blockchain.info/rawaddr/' + classif.endereco + '?cors=true&limit=0', TEMPO_LIMITE_MS)
-    .then(function (j) { return mesmaChaveEmP2pk(j, rede.fatos); })
+  // /balance é o endpoint leve da blockchain.com (o /rawaddr tem limite de taxa bem mais apertado)
+  return buscarJSON('https://blockchain.info/balance?active=' + classif.endereco + '&cors=true', TEMPO_LIMITE_MS)
+    .then(function (j) { return mesmaChaveEmP2pk(j && j[classif.endereco], rede.fatos); })
     .catch(function () { return { erro: true }; });
 }
 
