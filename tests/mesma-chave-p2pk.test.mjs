@@ -72,3 +72,17 @@ test('se a conferência falhar, avisa na nota e não muda o veredito', () => {
   assert.ok(rel.fatos.some((f) => f.rotulo === 'Mesma chave em P2PK' && f.valor === 'não conferido'));
   assert.ok(rel.fatos.some((f) => f.rotulo === 'Fonte dos dados' && f.valor === 'mempool.space'));
 });
+
+test('resposta simples fala de P2PK e soma os dois saldos', async () => {
+  const { respostaSimples } = await import('../lib/analise.mjs');
+  const classif = classificarEndereco(ENDERECO);
+  const fatos = fatosDeEsplora('p2pkh', esplora(44412447, 0, 138));
+  const rel = montarRelatorio(classif, fatos, null, 'mempool.space', { detectada: true, recebido: 30000000000, saldo: 1800000000 });
+  const r = respostaSimples(rel);
+  assert.equal(r.resposta, 'Não');
+  assert.match(r.porque, /P2PK/);
+  assert.match(r.porque, /18,44412447 BTC/);
+  assert.match(r.acao, /P2PK/);
+  const falhou = montarRelatorio(classif, fatos, null, 'mempool.space', { erro: true });
+  assert.match(falhou.notaP2pk, /cole a chave pública/);
+});

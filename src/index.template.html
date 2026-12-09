@@ -480,6 +480,7 @@ function telaRelatorio(rel) {
     } else n.appendChild(document.createTextNode('Tente de novo em alguns minutos.'));
     c.appendChild(n);
   }
+  if (rel.notaP2pk) c.appendChild(el('p', 'resposta__nota', rel.notaP2pk));
   c.appendChild(el('p', 'resposta__ressalva', r.ressalva));
   raiz.appendChild(c);
 

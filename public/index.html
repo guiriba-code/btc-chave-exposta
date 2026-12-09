@@ -1297,7 +1297,10 @@ function montarRelatorio(classif, fatos, script, fonte, mesmaChave) {
   if (!fatos) {
     notas.push('Modo offline: não foi possível consultar mempool.space nem blockstream.info a partir do seu navegador. O relatório abaixo usa só o formato do endereço. Tente de novo mais tarde para ver saldo e gastos.');
   }
-  if (tipo === 'p2pkh' && fatos && mesmaChave && mesmaChave.erro) {
+  const notaP2pk = tipo === 'p2pkh' && fatos && mesmaChave && mesmaChave.erro
+    ? 'Não deu para conferir se a mesma chave também recebeu em P2PK, formato dos primeiros anos que grava a chave sem hash. Se esta chave minerou ou recebeu bitcoin antes de 2012, cole a chave pública aqui para checar.'
+    : '';
+  if (notaP2pk) {
     notas.push('Não deu para conferir se a mesma chave também recebeu em P2PK, formato dos primeiros anos que grava a chave sem hash. Se esta chave minerou ou recebeu bitcoin antes de 2012, cole a chave pública aqui para checar.');
   }
   if (tipo === 'p2pk') {
@@ -1311,6 +1314,9 @@ function montarRelatorio(classif, fatos, script, fonte, mesmaChave) {
     tipoNome: info.nome,
     offline: !fatos,
     veredito: av.veredito,
+    chaveEmP2pk: !!n.chaveEmP2pk,
+    saldoTotalTexto: n.saldoTexto || '',
+    notaP2pk,
     significado: SIGNIFICADO.slice(),
     notas,
     fatos: listaFatos,
@@ -1408,6 +1414,12 @@ function respostaSimples(rel) {
       acao: 'Para guardar a longo prazo, prefira um endereço SegWit nativo (bc1q).',
     },
   }[v.nivel];
+  if (rel.chaveEmP2pk && v.nivel === 'exposta_com_saldo') {
+    R.porque = 'A chave pública deste endereço já está na blockchain: a mesma chave recebeu moedas em P2PK, formato antigo que grava a chave sem hash. Há ' + (rel.saldoTotalTexto || saldo) + ' atrás dela.';
+    R.acao = 'Mova tudo, deste endereço e das saídas P2PK da mesma chave, para um endereço novo que nunca enviou nada, de preferência SegWit nativo (bc1q).';
+  } else if (rel.chaveEmP2pk && v.nivel === 'exposta_sem_saldo') {
+    R.porque = 'A mesma chave recebeu moedas em P2PK, formato antigo que grava a chave sem hash. Como o saldo é zero, não há nada em risco agora.';
+  }
   return {
     pergunta: 'Este endereço está protegido?',
     resposta: R.resposta,
@@ -1719,6 +1731,7 @@ function telaRelatorio(rel) {
     } else n.appendChild(document.createTextNode('Tente de novo em alguns minutos.'));
     c.appendChild(n);
   }
+  if (rel.notaP2pk) c.appendChild(el('p', 'resposta__nota', rel.notaP2pk));
   c.appendChild(el('p', 'resposta__ressalva', r.ressalva));
   raiz.appendChild(c);
 
