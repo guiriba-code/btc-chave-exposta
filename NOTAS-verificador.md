@@ -34,6 +34,7 @@ Não edite `public/index.html` à mão: `tests/build.test.mjs` falha se ele dive
 14. **Tema.** Paleta, raio e fontes vêm de `src/tema.css`, embutido pelo build. A única cor ajustada na página é o texto das etiquetas de estado e do erro, misturado com `--text`: no tema claro, `--up`, `--warn` e `--down` sobre o próprio fundo tingido ficam entre 3,9:1 e 4,2:1, abaixo do AA. Com o ajuste ficam acima de 5,5:1. O mesmo problema existe em qualquer página que use `.tag.up/.warn/.down` do tema sem ajuste.
 15. **Build na Vercel.** `vercel.json` roda só `node build.mjs`. `build-custo.mjs` não entra no build: a saída de `/custo/` vai como está no repositório.
 16. **Cache da fonte.** `/assets/*` sai com `max-age=31536000, immutable`. Se a fonte for trocada, mude o nome do arquivo.
+17. **Mesma chave em P2PK (09/12/2026).** A Esplora (mempool.space e blockstream.info) guarda as saídas P2PK fora do endereço 1… da mesma chave, então um Legacy que nunca gastou saía como protegido mesmo com a chave crua na blockchain (caso real: `12cbQL…`, chave da recompensa do bloco 9). Para endereços 1…, a página consulta `blockchain.info/balance?active=…&cors=true`, que junta P2PK e P2PKH. Se o total recebido lá passa o da Esplora, a diferença é P2PK e o veredito vira exposto. O `/rawaddr` foi descartado: bloqueia com "Rate limited" depois de poucas consultas. Se a conferência falhar, o veredito não muda e aparece uma nota sugerindo colar a chave pública.
 
 ## Uso de cota (Vercel e Venice)
 
