@@ -6,8 +6,8 @@
 <title>Seu endereço de Bitcoin está exposto?</title>
 <meta name="description" content="Veja quanto um endereço de Bitcoin ficaria exposto se as curvas elípticas de 256 bits fossem quebradas. A consulta sai direto do seu navegador.">
 <meta name="referrer" content="no-referrer">
-<!-- A página só pode falar com: o próprio site (fonte e /api/resumo, que não recebe o endereço), mempool.space e blockstream.info. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://mempool.space https://blockstream.info; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- A página só pode falar com: o próprio site (fonte e /api/resumo, que não recebe o endereço), mempool.space, blockstream.info e blockchain.info (só para endereços 1…, para achar a mesma chave em P2PK). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self' https://mempool.space https://blockstream.info https://blockchain.info; img-src data:; base-uri 'none'; form-action 'none'">
 <script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.dataset.colorScheme=t}catch(e){}</script>
 <style>
 /*__TEMA__*/
@@ -171,7 +171,7 @@ body[data-estado="resultado"] .recomecar{display:inline-flex}
 
   <section class="resultado" id="resultado" aria-live="polite" aria-label="Resultado da análise"></section>
 </main>
-<footer class="rodape-pagina"><p id="privacidade" style="margin:0">A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.</p></footer>
+<footer class="rodape-pagina"><p id="privacidade" style="margin:0">A consulta vai do seu navegador direto à mempool.space (e à blockchain.com, para endereços que começam com 1). Nada passa pelo nosso servidor.</p></footer>
 
 <noscript><p style="text-align:center;padding:16px">Esta ferramenta precisa de JavaScript: a análise roda inteira no seu navegador.</p></noscript>
 
@@ -363,6 +363,15 @@ function consultarRede(classif) {
       .catch(function () { return proxima(); });
   }
   return proxima();
+}
+
+// Só para Legacy (1…): a mesma chave pode ter recebido em P2PK, que a Esplora não junta ao endereço.
+// A blockchain.com junta. Devolve mesmaChaveEmP2pk(...) ou { erro: true }; nunca rejeita.
+function conferirP2pk(classif, rede) {
+  if (classif.tipo !== 'p2pkh' || !rede || !rede.fatos) return Promise.resolve(null);
+  return buscarJSON('https://blockchain.info/rawaddr/' + classif.endereco + '?cors=true&limit=0', TEMPO_LIMITE_MS)
+    .then(function (j) { return mesmaChaveEmP2pk(j, rede.fatos); })
+    .catch(function () { return { erro: true }; });
 }
 
 function pedirResumo(rel, pedido) {
@@ -614,9 +623,13 @@ function analisar() {
 
   consultarRede(classif)
     .then(function (rede) {
+      return conferirP2pk(classif, rede).then(function (mesmaChave) { return { rede: rede, mesmaChave: mesmaChave }; });
+    })
+    .then(function (res) {
       if (pedido !== pedidoAtual) return;
+      var rede = res.rede;
       var rel = rede
-        ? montarRelatorio(classif, rede.fatos, rede.script, rede.fonte)
+        ? montarRelatorio(classif, rede.fatos, rede.script, rede.fonte, res.mesmaChave)
         : montarRelatorio(classif, null, null, null);
       estado.relatorio = rel;
       definirOcupado(false);

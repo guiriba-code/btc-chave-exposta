@@ -27,19 +27,19 @@ test('arquivo único: nada de script, estilo, imagem ou fonte de outro domínio'
   assert.ok(!/@import/i.test(html));
   const urls = (html.match(/https?:\/\/[a-z0-9.-]+/gi) || []).filter((u) => !/w3\.org/.test(u));
   for (const u of urls) {
-    assert.ok(/^https:\/\/(mempool\.space|blockstream\.info|api\.venice\.ai|highlight-input\.vercel\.app|btc-chave-exposta\.vercel\.app)$/.test(u), 'host inesperado: ' + u);
+    assert.ok(/^https:\/\/(mempool\.space|blockstream\.info|blockchain\.info|api\.venice\.ai|highlight-input\.vercel\.app|btc-chave-exposta\.vercel\.app)$/.test(u), 'host inesperado: ' + u);
   }
   // única URL de recurso: a fonte do próprio site
   const recursos = html.match(/url\(([^)]+)\)/g) || [];
   assert.deepEqual(recursos, ['url("/assets/geist.woff2")', 'url("/assets/geist-mono.woff2")']);
 });
 
-test('CSP da página restringe as conexões a mempool.space, blockstream.info e ao próprio site', () => {
+test('CSP da página restringe as conexões a mempool.space, blockstream.info, blockchain.info e ao próprio site', () => {
   const html = ler('public/index.html');
   const m = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html);
   assert.ok(m);
   assert.match(m[1], /default-src 'none'/);
-  assert.match(m[1], /connect-src 'self' https:\/\/mempool\.space https:\/\/blockstream\.info(;|$)/);
+  assert.match(m[1], /connect-src 'self' https:\/\/mempool\.space https:\/\/blockstream\.info https:\/\/blockchain\.info(;|$)/);
   assert.match(m[1], /font-src 'self'/);
   assert.ok(!/unsafe-eval/.test(m[1]));
 });
@@ -48,7 +48,7 @@ test('textos fixos pedidos estão na página', () => {
   const html = ler('public/index.html');
   assert.ok(html.includes('lang="pt-BR"'));
   assert.ok(html.includes('Cole um endereço de Bitcoin'));
-  assert.ok(html.includes('A consulta vai do seu navegador direto à mempool.space. Nada passa pelo nosso servidor.'));
+  assert.ok(html.includes('A consulta vai do seu navegador direto à mempool.space (e à blockchain.com, para endereços que começam com 1). Nada passa pelo nosso servidor.'));
   assert.ok(!html.includes('/custo'), 'a calculadora não está no ar');
   assert.ok(html.includes('aria-live="polite"'));
   assert.ok(html.includes('Analisar outro endereço'));
